@@ -10,6 +10,7 @@ import {
   TD,
   TH,
   describeLead,
+  formatDate,
   formatDimensions,
   formatPrice,
   orDash,
@@ -108,6 +109,7 @@ RowActions.propTypes = {
 // Column order follows the Warehouse requirements (section 6).
 const COLUMNS = [
   'Unique ID',
+  'Created At',
   'IMEI No.',
   'Company Name',
   'Store Name',
@@ -192,6 +194,9 @@ export const WarehouseTable = ({ leads, onAction, selectedIds, onToggle, onToggl
                   />
                   {lead.leadCode}
                 </span>
+              </td>
+              <td className={`${TD} whitespace-nowrap tabular-nums`}>
+                {formatDate(lead.leadCreatedAt)}
               </td>
               <td className={`${TD} text-gray-600 tabular-nums whitespace-nowrap`}>
                 {orDash(lead.imei)}
