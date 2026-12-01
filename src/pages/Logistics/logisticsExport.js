@@ -22,6 +22,7 @@ const dateTime = (value) =>
 // through status/details. Customer PII (phone, email, Aadhaar) is left out.
 const COLUMNS = [
   { header: 'Unique ID', width: 18, value: (lead) => text(lead.leadCode) },
+  { header: 'Created At', width: 14, value: (lead) => dateOnly(lead.leadCreatedAt) },
   { header: 'IMEI No.', width: 20, value: (lead) => text(lead.imei) },
   { header: 'Company Name', width: 26, value: (lead) => text(lead.companyName) },
   { header: 'Store Name', width: 26, value: (lead) => text(lead.storeName) },
