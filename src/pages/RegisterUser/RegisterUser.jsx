@@ -50,7 +50,7 @@ const fetchCompaniesIfSuperAdmin = async (
   }
   const response = await axios.get(
     `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/company/findAll`,
-    { headers: { Authorization: token } }
+    { headers: { Authorization: token }, params: { limit: 1000 } }
   )
   setCompanies(response.data.result || [])
 }
