@@ -7,6 +7,7 @@ import axios from 'axios'
 import * as XLSX from 'xlsx'
 import { saveAs } from 'file-saver'
 import { FaAngleDown, FaDownload } from 'react-icons/fa6'
+import DataCard, { CardField } from '../DataCard/DataCard'
 const currentDomain = window.location.origin
 const DEFAULT_LOGO = '/Grest_Logo.jpg'
 const BUYBACK_LOGO = '/Grest_Logo_2.jpg' // Use your actual buyback logo
@@ -64,7 +65,8 @@ const usePickupHistory = () => {
   const firsttime = useRef(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [filteredStores, setFilteredStores] = useState(storeData)
-  const isSuperAdmin = userRole === 'Super Admin'
+  // Sub Admin: same filters, limited by the backend to the assigned companies.
+  const isSuperAdmin = ['Super Admin', 'Sub Admin'].includes(userRole)
 
   const getData = () => {
     setIsTableLoaded(true)
@@ -214,8 +216,8 @@ const FilterSection = ({
   }
 
   return (
-    <div className='m-2 flex gap-2 w-100 items-center outline-none'>
-      <div className='w-[45%] relative'>
+    <div className='m-2 flex w-full flex-col gap-2 px-2 outline-none sm:flex-row sm:items-center md:px-5'>
+      <div className='w-full relative sm:w-[45%]'>
         <div
           onClick={() => setRegionDrop(!regionDrop)}
           className={`${styles.filter_button}`}
@@ -239,7 +241,7 @@ const FilterSection = ({
           </div>
         )}
       </div>
-      <div className=' w-[70%] relative '>
+      <div className=' w-full relative sm:w-[70%] '>
         <div
           onClick={() => setStoreDrop(!storeDrop)}
           className={` w-full ${styles.filter_button} `}
@@ -332,7 +334,7 @@ const PickupHistory = () => {
         handleStoreChange={hookData.handleStoreChange}
         handleSearch={hookData.handleSearch}
       />
-      <div className='m-2 overflow-x-auto   md:m-5'>
+      <div className='m-2 md:m-5'>
         {hookData.showView && (
           <div className={styles.view_wrap}>
             <ViewPickupTable
@@ -352,47 +354,94 @@ const PickupHistory = () => {
 
 const PickupTable = ({ pickupData, viewHandler }) => {
   return (
-    <table className='w-full border border-primary'>
-      <thead className='bg-primary text-white'>
-        <tr>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Action</th>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Status</th>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Date</th>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Lot No</th>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Number Of Device</th>
-          <th className='p-2 text-sm md:p-3 md:text-base'>Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        {pickupData.map((val, index) => (
-          <tr key={index} className={index % 2 === 0 ? 'bg-gray-200' : ''}>
-            <td className='p-2 text-sm text-center md:p-3 md:text-base'>
-              <button
-                className={`${styles.view_btn}`}
-                onClick={() => viewHandler(val?._id)}
-              >
-                View
-              </button>
-            </td>
-            <td className='text-sm p-2 text-center md:p-3 md:text-base'>
-              {val?.status}
-            </td>
-            <td className='p-2 text-center text-sm md:p-3 md:text-base'>
-              {new Date(val.createdAt).toLocaleDateString('en-GB')}
-            </td>
-            <td className='text-center p-2 text-sm md:p-3 md:text-base'>
-              {val?.uniqueCode || val?._id}
-            </td>
-            <td className='p-2 text-center text-sm md:p-3 md:text-base'>
-              {val?.totalDevice}
-            </td>
-            <td className='text-sm p-2 text-center md:p-3 md:text-base'>
-              {val?.totalAmount}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {/* Phones and tablets: cards */}
+      <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'>
+        {pickupData.length > 0 ? (
+          pickupData.map((val, index) => (
+            <DataCard
+              key={index}
+              title={val?.uniqueCode || val?._id}
+              subtitle={new Date(val.createdAt).toLocaleDateString('en-GB')}
+              amount={val?.totalAmount}
+              badges={
+                <span className='inline-block rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800'>
+                  {val?.status || '-'}
+                </span>
+              }
+              actions={
+                <button
+                  className={`${styles.view_btn}`}
+                  onClick={() => viewHandler(val?._id)}
+                >
+                  View
+                </button>
+              }
+            >
+              <CardField label='Lot No'>
+                {val?.uniqueCode || val?._id}
+              </CardField>
+              <CardField label='Number Of Device'>
+                {val?.totalDevice}
+              </CardField>
+              <CardField label='Amount'>{val?.totalAmount}</CardField>
+              <CardField label='Date'>
+                {new Date(val.createdAt).toLocaleDateString('en-GB')}
+              </CardField>
+            </DataCard>
+          ))
+        ) : (
+          <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>
+            No records found.
+          </p>
+        )}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='hidden overflow-x-auto lg:block'>
+        <table className='w-full border border-primary'>
+          <thead className='bg-primary text-white'>
+            <tr>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Action</th>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Status</th>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Date</th>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Lot No</th>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Number Of Device</th>
+              <th className='p-2 text-sm md:p-3 md:text-base'>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pickupData.map((val, index) => (
+              <tr key={index} className={index % 2 === 0 ? 'bg-gray-200' : ''}>
+                <td className='p-2 text-sm text-center md:p-3 md:text-base'>
+                  <button
+                    className={`${styles.view_btn}`}
+                    onClick={() => viewHandler(val?._id)}
+                  >
+                    View
+                  </button>
+                </td>
+                <td className='text-sm p-2 text-center md:p-3 md:text-base'>
+                  {val?.status}
+                </td>
+                <td className='p-2 text-center text-sm md:p-3 md:text-base'>
+                  {new Date(val.createdAt).toLocaleDateString('en-GB')}
+                </td>
+                <td className='text-center p-2 text-sm md:p-3 md:text-base'>
+                  {val?.uniqueCode || val?._id}
+                </td>
+                <td className='p-2 text-center text-sm md:p-3 md:text-base'>
+                  {val?.totalDevice}
+                </td>
+                <td className='text-sm p-2 text-center md:p-3 md:text-base'>
+                  {val?.totalAmount}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 

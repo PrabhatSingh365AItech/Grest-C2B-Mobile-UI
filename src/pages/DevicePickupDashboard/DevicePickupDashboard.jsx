@@ -35,7 +35,8 @@ const DevicePickupDashboard = () => {
   const [region, setRegion] = useState(userProfile.selRegion);
   const [currentPage, setCurrentPage] = useState(0);
   const firsttime = useRef(true);
-  const isSuperAdmin = LoggedInUser?.role === "Super Admin";
+  // Sub Admin: same filters, limited by the backend to the assigned companies.
+  const isSuperAdmin = ["Super Admin", "Sub Admin"].includes(LoggedInUser?.role);
 
   // Extract role for passing down
   const userRole = LoggedInUser?.role;

@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { IoMdAdd, IoMdSearch } from 'react-icons/io'
 import { IoRefresh } from 'react-icons/io5'
 import CouponStatusToggle from './CouponStatusToggle'
+import DataCard, { CardField } from './DataCard/DataCard'
+
+const BADGE = 'inline-block rounded px-2 py-0.5 text-xs font-semibold'
+const BADGE_GREEN = 'bg-green-100 text-green-800'
+const BADGE_GRAY = 'bg-gray-100 text-gray-800'
 
 const TABLE_HEADER_CLASS =
   'px-4 py-2 text-sm font-medium md:px-6 md:py-3 md:text-base whitespace-nowrap'
@@ -200,7 +205,7 @@ const Pagination = ({
   totalRecords,
   onPageChange,
 }) => (
-  <div className='flex justify-center items-center mt-4'>
+  <div className='flex flex-wrap justify-center items-center mt-4'>
     <button
       onClick={() => onPageChange(currentPage - 1)}
       disabled={currentPage === 1}
@@ -210,7 +215,7 @@ const Pagination = ({
     >
       Previous
     </button>
-    <span className='mx-4 text-sm'>
+    <span className='mx-4 text-sm text-center'>
       Page {currentPage} of {totalPages} (Total: {totalRecords} coupons)
     </span>
     <button
@@ -223,6 +228,67 @@ const Pagination = ({
       Next
     </button>
   </div>
+)
+
+const CouponCard = ({ coupon, navigate, onDelete, onStatusToggle }) => (
+  <DataCard
+    title={coupon.couponCode}
+    subtitle={coupon.storeName}
+    badges={
+      <>
+        <span className={`${BADGE} ${coupon.status === 'Active' ? BADGE_GREEN : BADGE_GRAY}`}>
+          {coupon.status}
+        </span>
+        <span className={`${BADGE} bg-purple-100 text-purple-800`}>
+          {formatDiscountValue(coupon.discountType, coupon.discountValue)}
+        </span>
+      </>
+    }
+    actions={
+      <div className='flex flex-wrap gap-2 [&>button]:min-h-[36px] [&>button]:flex-1 [&>button]:whitespace-nowrap'>
+        <button
+          className='px-3 py-1 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700'
+          onClick={() => navigate(`/editcoupon/${coupon._id}`)}
+        >
+          Edit
+        </button>
+        <button
+          className='px-3 py-1 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700'
+          onClick={() => onDelete(coupon)}
+        >
+          Delete
+        </button>
+      </div>
+    }
+  >
+    <CardField label='Device price range' wide>
+      {formatPriceRange(coupon.devicePriceRange.min, coupon.devicePriceRange.max)}
+    </CardField>
+    <CardField label='Discount type'>{coupon.discountType}</CardField>
+    <CardField label='Discount value'>
+      {formatDiscountValue(coupon.discountType, coupon.discountValue)}
+    </CardField>
+    <CardField label='Validity' wide>
+      {formatValidityDates(coupon.validFrom, coupon.validTo)}
+    </CardField>
+    <CardField label='Status' wide>
+      <div className='flex items-center gap-2'>
+        <CouponStatusToggle
+          isActive={coupon.status === 'Active'}
+          onToggle={() => onStatusToggle(coupon._id, coupon.status)}
+        />
+        <span>{coupon.status}</span>
+      </div>
+    </CardField>
+    <CardField label='Created by'>{coupon.createdBy}</CardField>
+    <CardField label='Total redemptions'>{coupon.totalRedemptions}</CardField>
+    <CardField label='Created date' wide>
+      {new Date(coupon.createdAt).toLocaleString('en-GB')}
+    </CardField>
+    <CardField label='Last updated' wide>
+      {new Date(coupon.updatedAt).toLocaleString('en-GB')}
+    </CardField>
+  </DataCard>
 )
 
 const CouponTable = ({
@@ -254,7 +320,27 @@ const CouponTable = ({
       />
 
       <div className='m-2 md:m-5'>
-        <div className='overflow-x-auto border border-gray-300 rounded-md'>
+        {/* Phones and tablets: cards */}
+        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'>
+          {data && data.length > 0 ? (
+            data.map((coupon) => (
+              <CouponCard
+                key={coupon._id}
+                coupon={coupon}
+                navigate={navigate}
+                onDelete={onDelete}
+                onStatusToggle={onStatusToggle}
+              />
+            ))
+          ) : (
+            <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>
+              No coupons found for the selected filters.
+            </p>
+          )}
+        </div>
+
+        {/* Laptops and desktops: table */}
+        <div className='hidden overflow-x-auto border border-gray-300 rounded-md lg:block'>
           <table className='w-full'>
             <TableHeader />
             <TableBody

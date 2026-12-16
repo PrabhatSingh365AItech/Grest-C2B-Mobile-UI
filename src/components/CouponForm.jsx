@@ -1,4 +1,5 @@
 import Select from "react-select";
+import DateField from "./DateField/DateField";
 
 /* -------------------- Constants -------------------- */
 const ERROR_BORDER_CLASS = "border-red-500";
@@ -21,8 +22,8 @@ const StoreSelectField = ({ storeData, formData, handleChange, errors }) => {
   );
 
   return (
-    <label className="flex flex-col w-[70%] gap-2">
-      <span className="font-medium text-xl">Store(s)*</span>
+    <label className="flex flex-col w-full sm:w-[70%] gap-2">
+      <span className="font-medium text-base sm:text-xl">Store(s)*</span>
       <Select
         isMulti
         options={storeOptions}
@@ -53,13 +54,13 @@ const StoreSelectField = ({ storeData, formData, handleChange, errors }) => {
 };
 
 const DiscountField = ({ formData, handleChange, errors }) => (
-  <div className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">Bonus Type*</span>
-    <div className="flex gap-4">
+  <div className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">Bonus Type*</span>
+    <div className="flex flex-col sm:flex-row gap-4">
       <select
         name="discountType"
         value={formData.discountType}
-        className={`${INPUT_BASE_CLASS} w-1/2`}
+        className={`${INPUT_BASE_CLASS} w-full sm:w-1/2`}
         onChange={handleChange}
       >
         <option value="Fixed">Fixed (₹)</option>
@@ -70,7 +71,7 @@ const DiscountField = ({ formData, handleChange, errors }) => (
         value={formData.discountValue}
         onChange={handleChange}
         type="number"
-        className={`${INPUT_BASE_CLASS} w-1/2 ${
+        className={`${INPUT_BASE_CLASS} w-full sm:w-1/2 ${
           errors.discountValue ? ERROR_BORDER_CLASS : DEFAULT_BORDER_CLASS
         }`}
       />
@@ -80,8 +81,8 @@ const DiscountField = ({ formData, handleChange, errors }) => (
 );
 
 const CouponCodeField = ({ formData, handleChange, errors, isCreateMode }) => (
-  <label className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">Coupon Code*</span>
+  <label className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">Coupon Code*</span>
     <input
       name="couponCode"
       value={formData.couponCode}
@@ -96,14 +97,14 @@ const CouponCodeField = ({ formData, handleChange, errors, isCreateMode }) => (
 );
 
 const PriceRangeField = ({ formData, handleChange, errors }) => (
-  <div className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">Device Price Range (₹)*</span>
-    <div className="flex gap-4">
+  <div className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">Device Price Range (₹)*</span>
+    <div className="flex flex-col sm:flex-row gap-4">
       <input
         name="devicePriceRange.min"
         value={formData["devicePriceRange.min"]}
         onChange={handleChange}
-        className={`${INPUT_BASE_CLASS} w-1/2 ${
+        className={`${INPUT_BASE_CLASS} w-full sm:w-1/2 ${
           errors.priceRange ? ERROR_BORDER_CLASS : DEFAULT_BORDER_CLASS
         }`}
         type="number"
@@ -112,7 +113,7 @@ const PriceRangeField = ({ formData, handleChange, errors }) => (
         name="devicePriceRange.max"
         value={formData["devicePriceRange.max"]}
         onChange={handleChange}
-        className={`${INPUT_BASE_CLASS} w-1/2 ${
+        className={`${INPUT_BASE_CLASS} w-full sm:w-1/2 ${
           errors.priceRange ? ERROR_BORDER_CLASS : DEFAULT_BORDER_CLASS
         }`}
         type="number"
@@ -123,24 +124,30 @@ const PriceRangeField = ({ formData, handleChange, errors }) => (
 );
 
 const ValidityField = ({ formData, handleChange, errors }) => (
-  <div className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">Validity Dates*</span>
-    <div className="flex gap-4">
-      <input
+  <div className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">Validity Dates*</span>
+    <div className="flex flex-col sm:flex-row gap-4">
+      {/* Shared date field: dd-mm-yyyy hint + calendar icon on every browser,
+          including mobile Safari, which shows neither on a plain date input. */}
+      <DateField
         name="validFrom"
-        value={formData.validFrom}
+        aria-label="Valid from"
+        value={formData.validFrom || ""}
         onChange={handleChange}
-        type="date"
-        className={`${INPUT_BASE_CLASS} w-1/2 ${
+        wrapperClassName="w-full sm:w-1/2"
+        hintClassName="left-[10px]"
+        className={`${INPUT_BASE_CLASS} min-h-[46px] ${
           errors.dates ? ERROR_BORDER_CLASS : DEFAULT_BORDER_CLASS
         }`}
       />
-      <input
+      <DateField
         name="validTo"
-        value={formData.validTo}
+        aria-label="Valid to"
+        value={formData.validTo || ""}
         onChange={handleChange}
-        type="date"
-        className={`${INPUT_BASE_CLASS} w-1/2 ${
+        wrapperClassName="w-full sm:w-1/2"
+        hintClassName="left-[10px]"
+        className={`${INPUT_BASE_CLASS} min-h-[46px] ${
           errors.dates ? ERROR_BORDER_CLASS : DEFAULT_BORDER_CLASS
         }`}
       />
@@ -150,8 +157,8 @@ const ValidityField = ({ formData, handleChange, errors }) => (
 );
 
 const StatusField = ({ formData, handleChange }) => (
-  <label className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">Status*</span>
+  <label className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">Status*</span>
     <select
       name="status"
       value={formData.status}

@@ -5,26 +5,57 @@ import { USER_ROLES } from '../../constants/roleConstants'
 
 const defaultRoles = [
   'Super Admin',
+  'Sub Admin',
   'Company Admin',
   'Admin Manager',
   'Technician',
   'Sale User',
+  'Manager',
+  'Store Admin',
+  'Accounts User',
   'Super_Admin_Unicorn',
   'Admin_Manager_Unicorn',
 ]
 
-const role = import.meta.env.VITE_REACT_APP_ROLES
+const configuredRoles = import.meta.env.VITE_REACT_APP_ROLES
   ? import.meta.env.VITE_REACT_APP_ROLES.split(',').map((item) => item.trim())
   : defaultRoles
+const role = [
+  ...new Set([
+    ...configuredRoles,
+    'Manager',
+    'Store Admin',
+    'Accounts User',
+    'Sub Admin',
+  ]),
+]
+
+// Roles only Super Admin may give (they reach more than one company).
+const SUPER_ADMIN_ONLY_ROLES = [
+  USER_ROLES.SUPER_ADMIN,
+  USER_ROLES.SUB_ADMIN,
+  USER_ROLES.ACCOUNTS_USER,
+]
 
 // Helper function to filter roles based on logged-in user
-const getFilteredRoles = (isSuperAdmin, isCompanyAdmin, isAdminManager) => {
+const getFilteredRoles = (isSuperAdmin, isCompanyAdmin, isAdminManager, isSubAdmin) => {
   if (isSuperAdmin) {
     return role.filter((r) => r !== USER_ROLES.TECHNICIAN)
+  } else if (isSubAdmin) {
+    // Every company role, inside the companies assigned to the Sub Admin.
+    return role.filter(
+      (r) =>
+        !SUPER_ADMIN_ONLY_ROLES.includes(r) &&
+        r !== USER_ROLES.SUPER_ADMIN_UNICORN &&
+        r !== USER_ROLES.ADMIN_MANAGER_UNICORN
+    )
   } else if (isCompanyAdmin) {
+    // Accounts User sees every company, so only Super Admin can assign it.
     return role.filter(
       (r) =>
         r === USER_ROLES.ADMIN_MANAGER ||
+        r === USER_ROLES.MANAGER ||
+        r === USER_ROLES.STORE_ADMIN ||
         r === USER_ROLES.TECHNICIAN ||
         r === USER_ROLES.SALE_USER
     )
@@ -50,8 +81,8 @@ const getSelectedStoresDisplay = (formData, stores) => {
 
 const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPassword, setPasswordFocus, isValid, errMsg }) => (
   <>
-    <label className='flex flex-col w-[70%] gap-2'>
-      <span className='font-medium text-xl'>First name*</span>
+    <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+      <span className='font-medium text-base sm:text-xl'>First name*</span>
       <input
         name='firstName'
         id='firstName'
@@ -63,8 +94,8 @@ const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPass
         required
       />
     </label>
-    <label className='flex flex-col w-[70%] gap-2'>
-      <span className='font-medium text-xl'>Last name</span>
+    <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+      <span className='font-medium text-base sm:text-xl'>Last name</span>
       <input
         name='lastName'
         id='lastName'
@@ -75,8 +106,8 @@ const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPass
         type='text'
       />
     </label>
-    <label className='flex flex-col w-[70%] gap-2'>
-      <span className='font-medium text-xl'>Email*</span>
+    <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+      <span className='font-medium text-base sm:text-xl'>Email*</span>
       <input
         name='email'
         id='email'
@@ -91,10 +122,10 @@ const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPass
       />
     </label>
     <div>
-      <label className='font-medium text-xl' htmlFor='password'>
+      <label className='font-medium text-base sm:text-xl' htmlFor='password'>
         Password*
       </label>
-      <div className='flex flex-col relative input w-[70%] gap-2'>
+      <div className='flex flex-col relative input w-full sm:w-[70%] gap-2'>
         <input
           name='password'
           id='password'
@@ -127,8 +158,8 @@ const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPass
         </p>
       )}
     </div>
-    <label className='flex flex-col w-[70%] gap-2 '>
-      <span className='font-medium text-xl'>Mobile Number*</span>
+    <label className='flex flex-col w-full sm:w-[70%] gap-2 '>
+      <span className='font-medium text-base sm:text-xl'>Mobile Number*</span>
       <input
         name='phoneNumber'
         id='phoneNumber'
@@ -145,11 +176,65 @@ const BasicFields = ({ formData, handleChange, showUserPassword, setShowUserPass
   </>
 )
 
-const CompanyAndRoleFields = ({ formData, handleChange, companies, isSuperAdmin, filteredRoles }) => (
+// Sub Admin: Super Admin ticks one or more companies.
+export const CompanyChecklist = ({ formData, companies, setFormData }) => {
+  const picked = formData.assignedCompanies || []
+  const toggle = (id) =>
+    setFormData({
+      ...formData,
+      assignedCompanies: picked.includes(id)
+        ? picked.filter((item) => item !== id)
+        : [...picked, id],
+    })
+  return (
+    <div className='flex flex-col w-full sm:w-[70%] gap-2'>
+      <span className='font-medium text-base sm:text-xl'>Companies*</span>
+      <span className='text-sm text-gray-600'>
+        The Sub Admin sees and manages only the companies ticked here.
+      </span>
+      <div className='max-h-60 overflow-y-auto rounded-lg border-2 bg-white'>
+        {companies.length === 0 ? (
+          <div className='p-3 text-gray-500'>No companies found</div>
+        ) : (
+          companies.map((company) => (
+            <label
+              key={company._id}
+              className='flex cursor-pointer items-center gap-2 p-2 hover:bg-gray-100'
+            >
+              <input
+                type='checkbox'
+                checked={picked.includes(company._id)}
+                onChange={() => toggle(company._id)}
+                className='h-4 w-4 cursor-pointer accent-primary'
+              />
+              <span className='text-base'>
+                {company.name}
+                {company.companyCode ? ` (${company.companyCode})` : ''}
+              </span>
+            </label>
+          ))
+        )}
+      </div>
+      <span className='text-sm text-gray-600'>
+        {picked.length} {picked.length === 1 ? 'company' : 'companies'} selected
+      </span>
+    </div>
+  )
+}
+
+const CompanyAndRoleFields = ({
+  formData,
+  handleChange,
+  companies,
+  isSuperAdmin,
+  isSubAdmin,
+  filteredRoles,
+  setFormData,
+}) => (
   <>
-    {isSuperAdmin && (
-      <label className='flex flex-col w-[70%] gap-2'>
-        <span className='font-medium text-xl'>Company*</span>
+    {(isSuperAdmin || isSubAdmin) && formData.role !== USER_ROLES.SUB_ADMIN && (
+      <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+        <span className='font-medium text-base sm:text-xl'>Company*</span>
         <select
           id='companyId'
           name='companyId'
@@ -167,8 +252,8 @@ const CompanyAndRoleFields = ({ formData, handleChange, companies, isSuperAdmin,
         </select>
       </label>
     )}
-    <label className='flex flex-col w-[70%] gap-2'>
-      <span className='font-medium text-xl'>Role*</span>
+    <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+      <span className='font-medium text-base sm:text-xl'>Role*</span>
       <select
         id='role'
         name='role'
@@ -185,12 +270,15 @@ const CompanyAndRoleFields = ({ formData, handleChange, companies, isSuperAdmin,
         ))}
       </select>
     </label>
+    {isSuperAdmin && formData.role === USER_ROLES.SUB_ADMIN && (
+      <CompanyChecklist formData={formData} companies={companies} setFormData={setFormData} />
+    )}
   </>
 )
 
 const MultiStoreDropdown = ({ formData, stores, showStoreDropdown, setShowStoreDropdown, handleStoreToggle, dropdownRef }) => (
-  <div className='flex flex-col w-[70%] gap-2' ref={dropdownRef}>
-    <span className='font-medium text-xl'>Store Name*</span>
+  <div className='flex flex-col w-full sm:w-[70%] gap-2' ref={dropdownRef}>
+    <span className='font-medium text-base sm:text-xl'>Store Name*</span>
     <div className='relative'>
       <div
         onClick={() => setShowStoreDropdown(!showStoreDropdown)}
@@ -247,8 +335,8 @@ const MultiStoreDropdown = ({ formData, stores, showStoreDropdown, setShowStoreD
 )
 
 const SingleStoreSelect = ({ formData, stores, handleChange }) => (
-  <label className='flex flex-col w-[70%] gap-2'>
-    <span className='font-medium text-xl'>Store Name*</span>
+  <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+    <span className='font-medium text-base sm:text-xl'>Store Name*</span>
     <select
       name='storeId'
       id='storeId'
@@ -276,21 +364,29 @@ const SingleStoreSelect = ({ formData, stores, handleChange }) => (
 )
 
 const shouldShowMultiStore = (userRole, formDataRole) =>
-  userRole && (formDataRole === USER_ROLES.ADMIN_MANAGER || formDataRole === USER_ROLES.TECHNICIAN)
+  userRole && (
+    formDataRole === USER_ROLES.ADMIN_MANAGER ||
+    formDataRole === USER_ROLES.MANAGER ||
+    formDataRole === USER_ROLES.TECHNICIAN
+  )
 
 const shouldShowSingleStore = (userRole, formDataRole) =>
   userRole &&
   formDataRole &&
   formDataRole !== USER_ROLES.ADMIN_MANAGER &&
+  formDataRole !== USER_ROLES.MANAGER &&
   formDataRole !== USER_ROLES.TECHNICIAN &&
   formDataRole !== USER_ROLES.SUPER_ADMIN &&
-  formDataRole !== USER_ROLES.COMPANY_ADMIN
+  formDataRole !== USER_ROLES.SUB_ADMIN &&
+  formDataRole !== USER_ROLES.COMPANY_ADMIN &&
+  formDataRole !== USER_ROLES.ACCOUNTS_USER
 
 const StoreSelectionFields = ({
   formData,
   handleChange,
   stores,
   isSuperAdmin,
+  isSubAdmin,
   isCompanyAdmin,
   isAdminManager,
   showStoreDropdown,
@@ -298,7 +394,7 @@ const StoreSelectionFields = ({
   handleStoreToggle,
   dropdownRef,
 }) => {
-  const hasStorePermission = isSuperAdmin || isCompanyAdmin || isAdminManager
+  const hasStorePermission = isSuperAdmin || isSubAdmin || isCompanyAdmin || isAdminManager
 
   if (!hasStorePermission) {
     return null
@@ -330,14 +426,16 @@ const UserForm = ({
   handleChange,
   storeData,
   isSuperAdmin,
+  isSubAdmin = false,
   isCompanyAdmin,
   isAdminManager,
   errMsg,
   isValid,
-  setPasswordFocus,
+  setPasswordFocus = () => {},
   companies = [],
   stores = [],
   setFormData,
+  submitting = false,
 }) => {
   const [showUserPassword, setShowUserPassword] = useState(false)
   const [showStoreDropdown, setShowStoreDropdown] = useState(false)
@@ -361,11 +459,11 @@ const UserForm = ({
     setFormData({ ...formData, assignedStores: updatedStores })
   }
 
-  const filteredRoles = getFilteredRoles(isSuperAdmin, isCompanyAdmin, isAdminManager)
+  const filteredRoles = getFilteredRoles(isSuperAdmin, isCompanyAdmin, isAdminManager, isSubAdmin)
 
   return (
     <form
-      className='ml-10 flex flex-col gap-4'
+      className='ml-4 sm:ml-6 md:ml-10 flex flex-col gap-4'
       onSubmit={submitHandler}
       autoComplete='off'
     >
@@ -383,13 +481,16 @@ const UserForm = ({
         handleChange={handleChange}
         companies={companies}
         isSuperAdmin={isSuperAdmin}
+        isSubAdmin={isSubAdmin}
         filteredRoles={filteredRoles}
+        setFormData={setFormData}
       />
       <StoreSelectionFields
         formData={formData}
         handleChange={handleChange}
         stores={stores}
         isSuperAdmin={isSuperAdmin}
+        isSubAdmin={isSubAdmin}
         isCompanyAdmin={isCompanyAdmin}
         isAdminManager={isAdminManager}
         showStoreDropdown={showStoreDropdown}
@@ -397,8 +498,8 @@ const UserForm = ({
         handleStoreToggle={handleStoreToggle}
         dropdownRef={dropdownRef}
       />
-      <label className='flex flex-col w-[70%] gap-2'>
-        <span className='font-medium text-xl'>City</span>
+      <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+        <span className='font-medium text-base sm:text-xl'>City</span>
         <input
           name='city'
           id='city'
@@ -409,8 +510,8 @@ const UserForm = ({
           type='text'
         />
       </label>
-      <label className='flex flex-col w-[70%] gap-2'>
-        <span className='font-medium text-xl'>Address</span>
+      <label className='flex flex-col w-full sm:w-[70%] gap-2'>
+        <span className='font-medium text-base sm:text-xl'>Address</span>
         <input
           name='address'
           id='address'
@@ -424,9 +525,11 @@ const UserForm = ({
       <div className='mt-8'>
         <button
           type='submit'
-          className='font-medium text-sm text-white p-3 rounded bg-primary'
+          disabled={submitting}
+          aria-busy={submitting}
+          className='font-medium text-sm text-white p-3 rounded bg-primary disabled:opacity-60 disabled:cursor-wait'
         >
-          Submit Form
+          {submitting ? 'Submitting…' : 'Submit Form'}
         </button>
       </div>
     </form>

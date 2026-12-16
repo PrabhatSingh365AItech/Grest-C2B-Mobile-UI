@@ -229,25 +229,25 @@ const ProfileDetail = ({
         boxShadow:
           "rgba(0, 0, 0, 0.3) 0px 0px 10px, rgba(0, 0, 0, 0.1) 0px 5px 12px",
       }}
-      className="items-center bg-white w-[900px] flex py-4 mx-auto mt-4 justify-center flex-col"
+      className="mx-3 mt-4 flex w-auto max-w-[900px] flex-col items-center justify-center bg-white px-4 py-4 sm:mx-auto sm:px-6"
     >
-      <div>
+      <div className="w-full">
         <div className="flex flex-col justify-center items-center">
-          <p className="text-4xl font-bold">Profile</p>
+          <p className="text-2xl font-bold sm:text-4xl">Profile</p>
           <p className="font-medium text-primary">{errorMsg}</p>
         </div>
-        <form className="w-[800px]  flex flex-col gap-2">
-          <div className="flex justify-between ">
-            <div className="right flex ">
-              <div className="w-[100px] h-[100px] flex items-center justify-center">
+        <form className="flex w-full max-w-[800px] mx-auto flex-col gap-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="right flex flex-col items-center gap-2 sm:flex-row sm:items-end">
+              <div className="flex h-[100px] w-[100px] shrink-0 items-center justify-center">
                 <img
-                  className="w-[90%] h-[90%] rounded-full"
+                  className="h-[90%] w-[90%] rounded-full"
                   src={profileImage ? profileImage : User_Logo}
                   alt="img"
                 />
               </div>
               {isEditing && (
-                <div className="flex flex-col gap-2 items-baseline justify-end pb-2">
+                <div className="flex flex-col items-center justify-end gap-2 pb-2 sm:items-start">
                   <button
                     onClick={handleUploadButtonClick}
                     className={styles.prof_button}
@@ -272,7 +272,7 @@ const ProfileDetail = ({
                 </div>
               )}
             </div>
-            <div className="left">
+            <div className="left flex justify-center sm:justify-end">
               {!isEditing && (
                 <button
                   onClick={handleEditClick}
@@ -284,7 +284,7 @@ const ProfileDetail = ({
               )}
             </div>
           </div>
-          <div className="w-full flex gap-4">
+          <div className="flex w-full flex-col gap-4 sm:flex-row">
             <ProfileDetailLabel
               spanText={"First Name"}
               profileValue={profile.firstName}
@@ -300,7 +300,7 @@ const ProfileDetail = ({
               isEditing={isEditing}
             />
           </div>
-          <div className="w-full flex gap-4">
+          <div className="flex w-full flex-col gap-4 sm:flex-row">
             <ProfileDetailLabel
               spanText={"Email"}
               profileValue={profile.email}
@@ -316,7 +316,7 @@ const ProfileDetail = ({
               isEditing={isEditing}
             />
           </div>
-          <div className="w-full flex gap-4">
+          <div className="flex w-full flex-col gap-4 sm:flex-row">
             <ProfileDetailLabel
               spanText={"Contact Number"}
               profileValue={profile.phoneNumber}
@@ -332,7 +332,7 @@ const ProfileDetail = ({
               isEditing={isEditing}
             />
           </div>
-          <div className="w-full flex gap-4">
+          <div className="flex w-full flex-col gap-4 sm:flex-row">
             <ProfileDetailLabel
               spanText={"Address"}
               profileValue={profile.address}
@@ -348,7 +348,7 @@ const ProfileDetail = ({
               isEditing={isEditing}
             />
           </div>
-          <div className="w-full flex gap-4 items-center">
+          <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-end">
             <ProfileDetailLabel
               spanText={"Pin Code"}
               profileValue={profile.pincode}
@@ -357,7 +357,7 @@ const ProfileDetail = ({
               isEditing={isEditing}
             />
             {isEditing && (
-              <div className={`flex flex-row gap-2 mt-8`}>
+              <div className="mt-2 flex w-full flex-col-reverse gap-2 sm:mt-8 sm:w-1/2 sm:flex-row">
                 <button
                   className={styles.prof_button}
                   onClick={handleSaveClick}
@@ -387,10 +387,10 @@ const ProfileDetailLabel = ({
   isEditing,
 }) => {
   return (
-    <label className="flex flex-col w-1/2 gap-2">
-      <span className="font-medium text-xl">{spanText}</span>
+    <label className="flex w-full flex-col gap-2 sm:w-1/2">
+      <span className="text-base font-medium sm:text-xl">{spanText}</span>
       <input
-        className="border-2 px-2 py-2 rounded-lg outline-none"
+        className="rounded-lg border-2 px-2 py-2 outline-none"
         type="text"
         name={inputName}
         value={profileValue}

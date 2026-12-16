@@ -2,6 +2,12 @@ import React, { useState } from "react";
 import CustomerFormDetails from "./CustomerFormDetails";
 import CustomerImageDetails from "./CustomerImageDetails";
 import SecureField from "./SecureField";
+import DataCard, { CardField } from "./DataCard/DataCard";
+
+const finalPrice = (val) =>
+  Number(val?.lead?.price || 0) +
+  Number(val?.lead?.negotiatedAmount || 0) +
+  Number(val?.lead?.couponDiscount || 0);
 
 const UserTable = ({ data }) => {
   const [showModal, setShowModal] = useState(false);
@@ -48,8 +54,40 @@ const UserTable = ({ data }) => {
   };
 
   return (
-    <div className="m-2 overflow-x-auto md:m-5">
-      <table className="w-full border border-primary">
+    <>
+      {/* Phones and tablets: cards */}
+      <div className='m-2 grid grid-cols-1 gap-3 md:m-5 md:grid-cols-2 lg:hidden'>
+        {data.map((val, index) => (
+          <DataCard
+            key={index}
+            title={val?.lead?.model?.name || '-'}
+            subtitle={new Date(val?.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" })}
+            amount={`Rs. ${finalPrice(val)}`}
+            actions={
+              <div className='flex flex-wrap gap-2 [&>button]:min-h-[36px] [&>button]:flex-1'>
+                <button type='button' onClick={() => handleDetailsClick(val)} className='bg-primary text-white px-3 py-1.5 rounded text-sm'>Details</button>
+              </div>
+            }
+          >
+            <CardField label='Unique ID'>{val?.lead?.uniqueCode}</CardField>
+            <CardField label='Username'>{getUserFullName(val?.user)}</CardField>
+            <CardField label='Category'>{val?.categoryInfo?.categoryName}</CardField>
+            <CardField label='Variant'>{getDeviceDetails(val)}</CardField>
+            <CardField label='Price'>{val?.lead?.slabApplied ? Number(val?.lead?.price || 0) - Number(val?.lead?.slabBonusAmount || 0) : val?.lead?.price}</CardField>
+            <CardField label='Negotiation'>{val?.lead?.negotiatedAmount ?? 0}</CardField>
+            <CardField label='Coupon'>{val?.lead?.couponDiscount ?? 0}</CardField>
+            <CardField label='Bonus'>{val?.lead?.slabApplied ? val?.lead?.slabBonusAmount : 0}</CardField>
+            <CardField label='Customer'>{val?.lead?.name}</CardField>
+            <CardField label='Mobile'><SecureField value={val?.lead?.phoneNumber} type="phone" /></CardField>
+            <CardField label='Email' wide><SecureField value={val?.lead?.emailId} type="email" /></CardField>
+          </DataCard>
+        ))}
+        {data.length === 0 && <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>No records found.</p>}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='m-2 hidden overflow-x-auto md:m-5 lg:block'>
+        <table className='w-full border border-primary'>
         <thead className="bg-primary text-white">
           <tr className="align-top">
             <th className="p-2 text-sm md:p-3 md:text-base">Date</th>
@@ -136,6 +174,7 @@ const UserTable = ({ data }) => {
           ))}
         </tbody>
       </table>
+      </div>
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center ">
@@ -161,7 +200,7 @@ const UserTable = ({ data }) => {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

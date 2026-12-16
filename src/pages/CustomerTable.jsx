@@ -170,20 +170,22 @@ const TopFilterBar = ({
   handleSearchStore,
 }) => {
   return (
-    <div className='flex gap-2 items-center justify-center mt-5'>
+    <div className='flex flex-wrap gap-2 items-center justify-center mt-5 px-2 lg:px-0'>
       {/* Search */}
-      <div className={styles.search_bar_wrap}>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className='text-sm'
-          placeholder='Search...'
-        />
-        <IoMdSearch size={25} onClick={loadTable} />
+      <div className='w-full sm:w-[350px]'>
+        <div className={styles.search_bar_wrap} style={{ width: '100%' }}>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className='text-sm min-w-0'
+            placeholder='Search...'
+          />
+          <IoMdSearch size={25} onClick={loadTable} />
+        </div>
       </div>
 
       {/* Refresh */}
-      <div className={styles.icons_box}>
+      <div className={`${styles.icons_box} shrink-0`}>
         <IoRefresh size={25} onClick={handleSearchClear} />
       </div>
 
@@ -200,7 +202,7 @@ const TopFilterBar = ({
             setDownloading
           )
         }
-        className={styles.bulkdown_button}
+        className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
       >
         {downloading ? (
           <>
@@ -221,7 +223,7 @@ const TopFilterBar = ({
           setFromDateDup(formatDate(d))
         }}
         dateFormat='yyyy-MM-dd'
-        className='py-[6px] px-[15px] border rounded-md'
+        className='py-[6px] px-[15px] border rounded-md w-full sm:w-auto'
         placeholderText='Select from date'
       />
 
@@ -233,13 +235,13 @@ const TopFilterBar = ({
           setToDateDup(formatDate(d))
         }}
         dateFormat='yyyy-MM-dd'
-        className='py-[6px] px-[15px] border rounded-md'
+        className='py-[6px] px-[15px] border rounded-md w-full sm:w-auto'
         placeholderText='Select to date'
       />
 
       {/* Store Dropdown */}
       {storeData.length > 1 && (
-        <div className='relative w-[250px]'>
+        <div className='relative w-full sm:w-[250px]'>
           <div
             className={styless.filter_button}
             onClick={() => setStoreDrop(!storeDrop)}

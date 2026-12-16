@@ -26,14 +26,14 @@ const ConfirmationModal = ({ isOpen, couponCode, onConfirm, onCancel }) => {
   }
 
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
-      <div className='bg-white w-1/2 max-w-lg rounded-lg flex flex-col justify-center items-center p-6 gap-5 text-primary shadow-xl'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50 p-4'>
+      <div className='bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg flex flex-col justify-center items-center p-6 gap-5 text-primary shadow-xl'>
         <IoMdInformationCircle size={80} />
-        <h6 className='text-3xl font-bold'>Confirmation!</h6>
-        <p className='text-lg font-medium text-slate-500 text-center'>
+        <h6 className='text-2xl font-bold sm:text-3xl'>Confirmation!</h6>
+        <p className='text-base font-medium text-slate-500 text-center sm:text-lg'>
           {`Are you sure you want to delete coupon "${couponCode || ''}"?`}
         </p>
-        <div className='flex flex-row gap-4 mt-4'>
+        <div className='flex flex-col-reverse sm:flex-row gap-4 mt-4 w-full sm:w-auto'>
           <button
             onClick={onConfirm}
             className='px-8 py-2 rounded-lg bg-primary text-white
@@ -207,7 +207,7 @@ const CouponDetails = () => {
 
   return (
     <div>
-      <div className='flex items-center border-b-2 w-screen h-16 py-4 bg-white'>
+      <div className='flex items-center border-b-2 w-full h-16 py-4 bg-white'>
         <div className='navbar'>
           <AdminNavbar setsideMenu={setSideMenu} sideMenu={sideMenu} />
           <SideMenu setsideMenu={setSideMenu} sideMenu={sideMenu} />

@@ -219,8 +219,8 @@ const ViewPickupTable = ({ refNo, setShowView, fromOutStand = false }) => {
       )}
       {/* [7. Modal Popup] */}
       {showModal && (
-        <div className='z-50 fixed flex items-center inset-0 justify-center bg-black bg-opacity-50'>
-          <div className='rounded w-96 p-4 bg-white relative mx-auto shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
+        <div className='z-50 fixed flex items-center inset-0 justify-center bg-black bg-opacity-50 p-4'>
+          <div className='rounded w-full max-w-md p-4 bg-white relative mx-auto shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
             <div className='modal-content'>
               <CustomerFormDetails
                 QNAData={QNAData}

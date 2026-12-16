@@ -1,9 +1,37 @@
 import React, { useState, useEffect } from 'react'
+import PropTypes from 'prop-types'
 import { BeatLoader } from 'react-spinners'
 import axios from 'axios'
 import { IoClose } from 'react-icons/io5'
 import { toast } from 'react-hot-toast'
 import EmailConfiguration from '../EmailConfiguration/EmailConfiguration'
+import PayoutFieldHelp from '../PayoutFieldHelp/PayoutFieldHelp'
+import { ChangeReasonFields, ConfirmChangesModal } from '../ChangeAudit/ChangeAudit'
+import {
+  apiErrorMessage,
+  describeChanges,
+  reasonError,
+  todayInIndia,
+} from '../ChangeAudit/changeAuditHelpers'
+
+// Company fields shown in the confirmation (old -> new).
+const COMPANY_CHANGE_FIELDS = [
+  ['name', 'Name'],
+  ['address', 'Address'],
+  ['contactNumber', 'Contact number'],
+  ['gstNumber', 'GST number'],
+  ['panNumber', 'PAN number'],
+  ['remarks', 'Remarks'],
+  ['showPrice', 'Show price'],
+  ['maskInfo', 'Mask info'],
+  ['aadharVerificationRequired', 'Aadhaar verification'],
+]
+const SETTINGS_CHANGE_FIELDS = [
+  ['emailConfiguration', 'Email notifications'],
+  ['buybackPayoutSettings', 'Customer payout settings'],
+  ['storePaymentSettings', 'Store payment settings'],
+]
+const asText = (value) => (value === undefined ? '' : JSON.stringify(value))
 
 const LoadingSpinner = ({ isLoading }) => {
   if (!isLoading) {
@@ -26,9 +54,9 @@ const FormHeader = ({ onClose }) => (
   </div>
 );
 
-const FormField = ({ label, name, value, onChange, required = false, readOnly = false, type = 'text' }) => (
+const FormField = ({ label, name, value, onChange, required = false, readOnly = false, type = 'text', labelClassName = '' }) => (
   <div className='flex flex-col gap-1.5'>
-    <span className='font-medium text-sm text-gray-700'>
+    <span className={`font-medium text-sm text-gray-700 ${labelClassName}`}>
       {label}{required && <span className='text-red-500 ml-0.5'>*</span>}
     </span>
     <input
@@ -43,7 +71,7 @@ const FormField = ({ label, name, value, onChange, required = false, readOnly = 
   </div>
 );
 
-const SelectField = ({ label, name, value, onChange, options }) => (
+const SelectField = ({ label, name, value, onChange, options, disabled = false }) => (
   <div className='flex flex-col gap-1.5'>
     <span className='font-medium text-sm text-gray-700'>{label}</span>
     <select
@@ -51,6 +79,7 @@ const SelectField = ({ label, name, value, onChange, options }) => (
       name={name}
       value={value}
       onChange={onChange}
+      disabled={disabled}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -243,18 +272,223 @@ const DynamicPricingSection = ({
   </div>
 )
 
+const PayoutSettingsSection = ({ settings, canConfigurePayout, onChange }) => {
+  const updateField = (field, value) =>
+    onChange({ ...settings, [field]: value })
+  return (
+    <div className='border border-gray-200 rounded-lg p-4 space-y-4'>
+      <div>
+        {sectionTitle('HSBC UPI Customer Payout')}
+        <p className='text-xs text-gray-500 mt-1'>
+          Company master control and fraud limits. Store-level payout mode
+          and ceiling are configured from Store Listing.
+        </p>
+      </div>
+      <label className='flex items-center gap-3'>
+        <input
+          type='checkbox'
+          checked={settings.enabled}
+          disabled={!canConfigurePayout}
+          onChange={(event) => updateField('enabled', event.target.checked)}
+        />
+        Enable HSBC UPI payout for this company
+      </label>
+      <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+        {[
+          ['Device cooldown (days)', 'deviceCooldownDays'],
+          ['Customer device limit', 'customerSellLimitCount'],
+          ['Customer limit window (days)', 'customerSellLimitWindowDays'],
+        ].map(([label, field]) => (
+          <FormField
+            key={field}
+            label={<PayoutFieldHelp label={label} field={field} />}
+            name={field}
+            type='number'
+            value={settings[field]}
+            labelClassName='min-h-10 flex items-end'
+            readOnly={!canConfigurePayout}
+            onChange={(event) => updateField(field, event.target.value)}
+          />
+        ))}
+      </div>
+      <p className='text-xs text-gray-500'>
+        Set a limit to 0 to disable that validation. Only Super Admin can
+        change these settings.
+      </p>
+    </div>
+  )
+}
+
+const StorePaymentSection = ({ settings, canConfigurePayout, onChange }) => (
+  <div className='border border-gray-200 rounded-lg p-4 space-y-3'>
+    <div>
+      {sectionTitle('Store Payment Permission')}
+      <p className='text-xs text-gray-500 mt-1'>
+        Controls who records the store payout after a payment request.
+        Only Super Admin can change this setting.
+      </p>
+    </div>
+    <SelectField
+      label='Payment mode'
+      name='storePaymentMode'
+      value={settings.mode}
+      disabled={!canConfigurePayout}
+      onChange={(event) => onChange({ ...settings, mode: event.target.value })}
+      options={[
+        {
+          value: 'COMPANY_ACCOUNTS',
+          label: 'Mode 1 - Company Accounts pays store',
+        },
+        {
+          value: 'MANAGER_FUNDS',
+          label: 'Mode 2 - Manager pays from personal funds',
+        },
+        {
+          value: 'PREPAID_DEFERRED',
+          label: 'Mode 3 - Pre-paid / deferred (no pickup payout)',
+        },
+      ]}
+    />
+    {!canConfigurePayout && (
+      <p className='text-xs text-amber-700'>
+        Read only: ask a Super Admin to change the payment permission.
+      </p>
+    )}
+  </div>
+)
+
+const FormActions = ({ onCancel }) => (
+  <div className='sticky bottom-0 bg-white pt-2 pb-1 flex justify-end gap-3 border-t border-gray-100'>
+    <button
+      type='button'
+      onClick={onCancel}
+      className='border border-gray-300 text-gray-700 px-6 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition'
+    >
+      Cancel
+    </button>
+    <button type='submit' className='bg-[var(--primary-color)] text-white px-6 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition'>Update Details</button>
+  </div>
+)
+
+const buildCompanyFormData = (formValues, canConfigurePayout) => {
+  const formData = new FormData()
+  formData.append('name', formValues.name)
+  formData.append('contactNumber', formValues.contactNumber)
+  formData.append('address', formValues.address)
+  formData.append('gstNumber', formValues.gstNumber)
+  formData.append('panNumber', formValues.panNumber)
+  formData.append('remarks', formValues.remarks)
+  formData.append('showPrice', formValues.showPrice)
+  formData.append('maskInfo', formValues.maskInfo)
+  formData.append('aadharVerificationRequired', formValues.aadharVerificationRequired)
+  formData.append('emailConfiguration', JSON.stringify(formValues.emailConfiguration))
+  if (canConfigurePayout) {
+    formData.append(
+      'buybackPayoutSettings',
+      JSON.stringify({
+        ...formValues.buybackPayoutSettings,
+        deviceCooldownDays: Number(
+          formValues.buybackPayoutSettings.deviceCooldownDays || 0
+        ),
+        customerSellLimitCount: Number(
+          formValues.buybackPayoutSettings.customerSellLimitCount || 0
+        ),
+        customerSellLimitWindowDays: Number(
+          formValues.buybackPayoutSettings.customerSellLimitWindowDays || 0
+        ),
+      })
+    )
+    formData.append(
+      'storePaymentSettings',
+      JSON.stringify(formValues.storePaymentSettings)
+    )
+  }
+  formData.append('id', formValues._id)
+  return formData
+}
+
+// Form values as first shown: the company, with default settings blocks.
+const initialCompanyForm = (companyData) => ({
+  ...companyData,
+  emailConfiguration: companyData.emailConfiguration || { enabled: false, recipients: [], notificationTypes: ['paymentReceipt'] },
+  buybackPayoutSettings: {
+    enabled: false,
+    deviceCooldownDays: 0,
+    customerSellLimitCount: 0,
+    customerSellLimitWindowDays: 0,
+    ...companyData.buybackPayoutSettings,
+  },
+  storePaymentSettings: {
+    mode: 'COMPANY_ACCOUNTS',
+    ...companyData.storePaymentSettings,
+  },
+})
+
+// What the confirm popup lists. Never empty: pricing or documents may
+// change without a listed field.
+const companyChanges = (companyData, formValues, prevDynamicPricingEnabled, dynamicPricingEnabled) => {
+  const changes = [
+    ...describeChanges(companyData, formValues, COMPANY_CHANGE_FIELDS),
+    // Settings blocks: only that they changed (the server logs the detail).
+    ...SETTINGS_CHANGE_FIELDS.filter(
+      ([field]) => asText(companyData[field]) !== asText(formValues[field]),
+    ).map(([field, label]) => ({ field, label, from: 'previous', to: 'updated' })),
+  ]
+  if (dynamicPricingEnabled !== prevDynamicPricingEnabled) {
+    changes.push({
+      field: 'dynamicPricing',
+      label: 'Dynamic pricing',
+      from: prevDynamicPricingEnabled ? 'Enabled' : 'Disabled',
+      to: dynamicPricingEnabled ? 'Enabled' : 'Disabled',
+    })
+  }
+  if (!changes.length) {
+    changes.push({ field: 'other', label: 'Pricing / documents', from: '—', to: 'updated' })
+  }
+  return changes
+}
+
+// Name, codes, contact details and the yes / no switches.
+const CompanyBasicFields = ({ formValues, handleChange }) => (
+  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+    <FormField label='Name' name='name' value={formValues.name} onChange={handleChange} required />
+    <FormField label='Company Code' name='companyCode' value={formValues.companyCode} onChange={handleChange} required readOnly />
+    <FormField label='Address' name='address' value={formValues.address} onChange={handleChange} />
+    <FormField label='Contact Number' name='contactNumber' value={formValues.contactNumber} onChange={handleChange} />
+    <FormField label='GST Number' name='gstNumber' value={formValues.gstNumber} onChange={handleChange} />
+    <FormField label='PAN Number' name='panNumber' value={formValues.panNumber} onChange={handleChange} />
+    <FormField label='Remarks' name='remarks' value={formValues.remarks} onChange={handleChange} />
+    <SelectField label='Show Price' name='showPrice' value={formValues.showPrice?.toString() || 'false'} onChange={handleChange} options={booleanOptions} />
+    <SelectField label='Mask Info' name='maskInfo' value={formValues.maskInfo?.toString() || 'false'} onChange={handleChange} options={booleanOptions} />
+    <SelectField
+      label='Aadhaar Verification'
+      name='aadharVerificationRequired'
+      value={formValues.aadharVerificationRequired?.toString() || 'true'}
+      onChange={handleChange}
+      options={booleanOptions}
+    />
+  </div>
+)
+
+CompanyBasicFields.propTypes = {
+  formValues: PropTypes.object.isRequired,
+  handleChange: PropTypes.func.isRequired,
+}
+
 const EditCompany = ({ companyData, setEditBoxOpen, setEditSuccess }) => {
+  const profile = JSON.parse(sessionStorage.getItem('profile') || '{}')
+  // Sub Admin: only their assigned companies reach this screen.
+  const canConfigurePayout = ['Super Admin', 'Sub Admin'].includes(profile?.role)
   const [isTableLoading, setIsTableLoading] = useState(false);
-  const [formValues, setFormValues] = useState({
-    ...companyData,
-    emailConfiguration: companyData.emailConfiguration || { enabled: false, recipients: [], notificationTypes: ['paymentReceipt'] }
-  })
+  const [formValues, setFormValues] = useState(initialCompanyForm(companyData))
   const [dynamicPricingEnabled, setDynamicPricingEnabled] = useState(false)
   const [prevDynamicPricingEnabled, setPrevDynamicPricingEnabled] = useState(false)
   const [slabs, setSlabs] = useState([])
   const [effectiveFrom, setEffectiveFrom] = useState('')
   const [pricingNotes, setPricingNotes] = useState('')
   const [showDisableConfirm, setShowDisableConfirm] = useState(false)
+  const [reason, setReason] = useState('')
+  const [pendingChanges, setPendingChanges] = useState(null)
 
   useEffect(() => {
     const fetchPricingConfig = async () => {
@@ -319,26 +553,31 @@ const EditCompany = ({ companyData, setEditBoxOpen, setEditSuccess }) => {
     setSlabs(slabs.filter((_, i) => i !== index))
   }
 
-  const handleSubmit = async (event) => {
+  // Step 1: check the reason and show what will change.
+  const handleSubmit = (event) => {
     event.preventDefault()
     if (!validatePricing(dynamicPricingEnabled, slabs, effectiveFrom)) {
       return
     }
+    const missingReason = reasonError(reason)
+    if (missingReason) {
+      toast.error(missingReason)
+      return
+    }
+    setPendingChanges(
+      companyChanges(companyData, formValues, prevDynamicPricingEnabled, dynamicPricingEnabled)
+    )
+  }
+
+  // Step 2: confirmed, save.
+  const saveConfirmed = async () => {
+    setPendingChanges(null)
     setIsTableLoading(true)
     const token = sessionStorage.getItem('authToken')
     try {
-      const formData = new FormData()
-      formData.append('name', formValues.name)
-      formData.append('contactNumber', formValues.contactNumber)
-      formData.append('address', formValues.address)
-      formData.append('gstNumber', formValues.gstNumber)
-      formData.append('panNumber', formValues.panNumber)
-      formData.append('remarks', formValues.remarks)
-      formData.append('showPrice', formValues.showPrice)
-      formData.append('maskInfo', formValues.maskInfo)
-      formData.append('aadharVerificationRequired', formValues.aadharVerificationRequired)
-      formData.append('emailConfiguration', JSON.stringify(formValues.emailConfiguration))
-      formData.append('id', formValues._id)
+      const formData = buildCompanyFormData(formValues, canConfigurePayout)
+      formData.append('reason', reason.trim())
+      formData.append('effectiveDate', todayInIndia())
 
       await axios.put(`${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/company/edit`, formData, { headers: { Authorization: token } })
       await axios.post(`${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/dynamic-pricing/config`, {
@@ -353,34 +592,47 @@ const EditCompany = ({ companyData, setEditBoxOpen, setEditSuccess }) => {
       setEditSuccess(true)
     } catch (err) {
       setIsTableLoading(false)
-      toast.error(err.response?.data?.message || 'Failed to update company')
+      toast.error(apiErrorMessage(err, 'Failed to update company'))
     }
   }
 
   return (
     <>
       <DisableConfirmModal show={showDisableConfirm} onConfirm={confirmDisable} onCancel={() => setShowDisableConfirm(false)} />
+      <ConfirmChangesModal
+        open={Boolean(pendingChanges)}
+        title='Confirm company changes'
+        changes={pendingChanges || []}
+        reason={reason.trim()}
+        onConfirm={saveConfirmed}
+        onCancel={() => setPendingChanges(null)}
+      />
       <LoadingSpinner isLoading={isTableLoading} />
       <FormHeader onClose={() => setEditBoxOpen(false)} />
       <form onSubmit={handleSubmit} className='px-6 pb-6 flex flex-col gap-4'>
-        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-          <FormField label='Name' name='name' value={formValues.name} onChange={handleChange} required />
-          <FormField label='Company Code' name='companyCode' value={formValues.companyCode} onChange={handleChange} required readOnly />
-          <FormField label='Address' name='address' value={formValues.address} onChange={handleChange} />
-          <FormField label='Contact Number' name='contactNumber' value={formValues.contactNumber} onChange={handleChange} />
-          <FormField label='GST Number' name='gstNumber' value={formValues.gstNumber} onChange={handleChange} />
-          <FormField label='PAN Number' name='panNumber' value={formValues.panNumber} onChange={handleChange} />
-          <FormField label='Remarks' name='remarks' value={formValues.remarks} onChange={handleChange} />
-          <SelectField label='Show Price' name='showPrice' value={formValues.showPrice?.toString() || 'false'} onChange={handleChange} options={booleanOptions} />
-          <SelectField label='Mask Info' name='maskInfo' value={formValues.maskInfo?.toString() || 'false'} onChange={handleChange} options={booleanOptions} />
-          <SelectField
-            label='Aadhaar Verification'
-            name='aadharVerificationRequired'
-            value={formValues.aadharVerificationRequired?.toString() || 'true'}
-            onChange={handleChange}
-            options={booleanOptions}
-          />
-        </div>
+        <CompanyBasicFields formValues={formValues} handleChange={handleChange} />
+
+        <PayoutSettingsSection
+          settings={formValues.buybackPayoutSettings}
+          canConfigurePayout={canConfigurePayout}
+          onChange={(next) =>
+            setFormValues((previous) => ({
+              ...previous,
+              buybackPayoutSettings: next,
+            }))
+          }
+        />
+
+        <StorePaymentSection
+          settings={formValues.storePaymentSettings}
+          canConfigurePayout={canConfigurePayout}
+          onChange={(next) =>
+            setFormValues((previous) => ({
+              ...previous,
+              storePaymentSettings: next,
+            }))
+          }
+        />
 
         <div className='border border-gray-200 rounded-lg p-4'>
           <EmailConfiguration value={formValues.emailConfiguration} onChange={(config) => setFormValues(prev => ({ ...prev, emailConfiguration: config }))} />
@@ -399,16 +651,9 @@ const EditCompany = ({ companyData, setEditBoxOpen, setEditSuccess }) => {
           setPricingNotes={setPricingNotes}
         />
 
-        <div className='sticky bottom-0 bg-white pt-2 pb-1 flex justify-end gap-3 border-t border-gray-100'>
-          <button
-            type='button'
-            onClick={() => setEditBoxOpen(false)}
-            className='border border-gray-300 text-gray-700 px-6 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition'
-          >
-            Cancel
-          </button>
-          <button type='submit' className='bg-[var(--primary-color)] text-white px-6 py-2 rounded-lg text-sm font-medium hover:opacity-90 transition'>Update Details</button>
-        </div>
+        <ChangeReasonFields reason={reason} onReasonChange={setReason} />
+
+        <FormActions onCancel={() => setEditBoxOpen(false)} />
       </form>
     </>
   )

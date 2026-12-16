@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { IoClose } from 'react-icons/io5'
 import axiosInstance from '../utils/axiosInterceptor'
 import { USER_ROLES } from '../constants/roleConstants'
 
@@ -16,7 +17,10 @@ const useNavigationHandlers = (setsideMenu, sideMenu, profile) => {
       navigate('/adminmodels')
     } else if (
       profile.role === USER_ROLES.ADMIN_MANAGER ||
-      profile.role === USER_ROLES.COMPANY_ADMIN
+      profile.role === USER_ROLES.MANAGER ||
+      profile.role === USER_ROLES.COMPANY_ADMIN ||
+      profile.role === USER_ROLES.SUB_ADMIN ||
+      profile.role === USER_ROLES.STORE_ADMIN
     ) {
       navigate('/customertable')
     } else if (profile.role === USER_ROLES.TECHNICIAN) {
@@ -45,7 +49,10 @@ const useNavigationHandlers = (setsideMenu, sideMenu, profile) => {
     handleProfile: createNavigationHandler('/profile'),
     handleRegister: createNavigationHandler('/registeruser'),
     handleStoreListing: createNavigationHandler('/storelisting'),
-    handleCompanyListing: createNavigationHandler('/companylisting'),
+    handleCompanyListing: createNavigationHandler(
+      // Sub Admin cannot add companies: open the list of assigned companies.
+      profile.role === USER_ROLES.SUB_ADMIN ? '/companylistingdetails' : '/companylisting',
+    ),
     handleTechnician: createNavigationHandler('/technicianwisereport'),
     handleStoreReport: createNavigationHandler('/storewisereport'),
     adminDashboard: createNavigationHandler('/admindashboard'),
@@ -55,6 +62,9 @@ const useNavigationHandlers = (setsideMenu, sideMenu, profile) => {
     handleQuoteTracking: createNavigationHandler('/quotetrackingdashboard'),
     handleCouponManagement: createNavigationHandler('/coupondetails'),
     handleDynamicPricing: createNavigationHandler('/dynamic-pricing'),
+    handlePayoutManagement: createNavigationHandler('/payout-management'),
+    handleStorePayments: createNavigationHandler('/store-payments'),
+    handlePayoutLimits: createNavigationHandler('/payout-limits'),
     handleLogout,
   }
 }
@@ -66,19 +76,27 @@ function SideMenu({ setsideMenu, sideMenu }) {
   return (
     <>
       {(profile.role === USER_ROLES.SUPER_ADMIN ||
+        profile.role === USER_ROLES.SUB_ADMIN ||
         profile.role === USER_ROLES.COMPANY_ADMIN ||
         profile.role === USER_ROLES.SUPER_ADMIN_UNICORN) && (
-        <SuperAdminProfile sideMenu={sideMenu} profile={profile} {...handlers} />
+        <SuperAdminProfile sideMenu={sideMenu} setsideMenu={setsideMenu} profile={profile} {...handlers} />
       )}
       {(profile.role === USER_ROLES.ADMIN_MANAGER ||
+        profile.role === USER_ROLES.MANAGER ||
         profile.role === USER_ROLES.ADMIN_MANAGER_UNICORN) && (
-        <AdminManagerMenu sideMenu={sideMenu} {...handlers} />
+        <AdminManagerMenu sideMenu={sideMenu} setsideMenu={setsideMenu} {...handlers} />
       )}
       {profile.role === USER_ROLES.TECHNICIAN && (
-        <TechnicianMenu sideMenu={sideMenu} {...handlers} />
+        <TechnicianMenu sideMenu={sideMenu} setsideMenu={setsideMenu} {...handlers} />
       )}
       {profile.role === USER_ROLES.LOGISTICS_ADMIN && (
-        <WarehouseMenu sideMenu={sideMenu} {...handlers} />
+        <WarehouseMenu sideMenu={sideMenu} setsideMenu={setsideMenu} {...handlers} />
+      )}
+      {profile.role === USER_ROLES.ACCOUNTS_USER && (
+        <AccountsMenu sideMenu={sideMenu} setsideMenu={setsideMenu} {...handlers} />
+      )}
+      {profile.role === USER_ROLES.STORE_ADMIN && (
+        <StoreAdminMenu sideMenu={sideMenu} setsideMenu={setsideMenu} {...handlers} />
       )}
     </>
   )
@@ -86,27 +104,53 @@ function SideMenu({ setsideMenu, sideMenu }) {
 
 export default SideMenu
 
-// Slide-in side menu panel; shifted on screen when the menu is open.
+// Slide-in side menu panel; slides fully off-screen (by its own width) when
+// closed. Wide enough on tablets/laptops for every label to sit on one line.
 const MENU_PANEL_CLASS =
-  'menu fixed left-[-200px] top-0 w-[200px] h-full bg-slate-300 z-50 flex items-start justify-center overflow-y-auto transition-all duration-950 ease-in '
+  'menu fixed left-0 top-0 h-full w-[85vw] max-w-[295px] md:w-[275px] lg:w-[295px] bg-slate-300 z-50 ' +
+  'flex flex-col overflow-y-auto overscroll-contain transition-all duration-950 ease-in '
 
-// Panel and list shared by every role's menu.
-const MenuPanel = ({ sideMenu, children }) => (
-  <div className={MENU_PANEL_CLASS + (sideMenu && 'left-[0]')}>
-    <ul className='list-none flex flex-col pl-[6%] pt-[10%] pb-10 justify-start gap-[2vh] w-full'>
+// Panel and list shared by every role's menu. The close button sits in the
+// top-right corner (16px from the top and right, inside the content box, so
+// it never touches the scrollbar). It is held by a zero-height sticky strip:
+// it stays visible while the list scrolls but takes no room, so the first
+// item starts at the top, level with the button, with no empty band above.
+const MenuPanel = ({ sideMenu, setsideMenu, children }) => (
+  <div
+    className={`${MENU_PANEL_CLASS}${
+      sideMenu ? 'translate-x-0' : '-translate-x-full'
+    }`}
+    aria-hidden={!sideMenu}
+  >
+    <div className='sticky top-0 z-10 h-0'>
+      <button
+        type='button'
+        aria-label='Close menu'
+        onClick={() => setsideMenu(false)}
+        tabIndex={sideMenu ? 0 : -1}
+        className='absolute top-4 right-4 flex items-center justify-center w-9 h-9 rounded-md bg-slate-300 text-black hover:bg-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-600'
+      >
+        <IoClose size={26} />
+      </button>
+    </div>
+    <ul className='list-none flex flex-col px-6 pt-5 pb-10 justify-start gap-[1.5vh] lg:gap-[2vh] w-full'>
       {children}
     </ul>
   </div>
 )
 
 const MenuItem = ({ onClick, children }) => (
-  <li className='text-[20px] font-[300] cursor-pointer' onClick={onClick}>
+  <li
+    className='text-base sm:text-lg lg:text-[20px] font-[300] leading-snug cursor-pointer break-words md:whitespace-nowrap'
+    onClick={onClick}
+  >
     {children}
   </li>
 )
 
 const AdminManagerMenu = ({
   sideMenu,
+  setsideMenu,
   handleHome,
   handleProfile,
   handleRegister,
@@ -115,9 +159,12 @@ const AdminManagerMenu = ({
   handleQuoteTracking,
   handleTechnician,
   adminDashboard,
+  handlePayoutManagement,
+  handleStorePayments,
+  handlePayoutLimits,
   handleLogout,
 }) => (
-  <MenuPanel sideMenu={sideMenu}>
+  <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
     <MenuItem onClick={handleHome}>Home</MenuItem>
     <MenuItem onClick={handleProfile}>Profile</MenuItem>
     <MenuItem onClick={handleRegister}>Register User</MenuItem>
@@ -126,18 +173,22 @@ const AdminManagerMenu = ({
     <MenuItem onClick={handleQuoteTracking}>Quote Tracking</MenuItem>
     <MenuItem onClick={handleTechnician}>Technician Report</MenuItem>
     <MenuItem onClick={adminDashboard}>Admin Dashboard</MenuItem>
+    <MenuItem onClick={handlePayoutManagement}>Customer Payouts</MenuItem>
+    <MenuItem onClick={handleStorePayments}>Store Payments</MenuItem>
+    <MenuItem onClick={handlePayoutLimits}>Payout Limits</MenuItem>
     <MenuItem onClick={handleLogout}>Logout</MenuItem>
   </MenuPanel>
 )
 
 const WarehouseMenu = ({
   sideMenu,
+  setsideMenu,
   handleHome,
   handleProfile,
   handleLogistics,
   handleLogout,
 }) => (
-  <MenuPanel sideMenu={sideMenu}>
+  <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
     <MenuItem onClick={handleHome}>Home</MenuItem>
     <MenuItem onClick={handleProfile}>Profile</MenuItem>
     <MenuItem onClick={handleLogistics}>Warehouse</MenuItem>
@@ -145,9 +196,45 @@ const WarehouseMenu = ({
   </MenuPanel>
 )
 
-const TechnicianMenu = ({ sideMenu, handleHome, handleProfile, handleLogout }) => (
-  <MenuPanel sideMenu={sideMenu}>
+const TechnicianMenu = ({ sideMenu, setsideMenu, handleHome, handleProfile, handleLogout }) => (
+  <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
     <MenuItem onClick={handleHome}>Home</MenuItem>
+    <MenuItem onClick={handleProfile}>Profile</MenuItem>
+    <MenuItem onClick={handleLogout}>Logout</MenuItem>
+  </MenuPanel>
+)
+
+const AccountsMenu = ({
+  sideMenu,
+  setsideMenu,
+  handleStorePayments,
+  handlePayoutManagement,
+  handleProfile,
+  handleLogout,
+}) => (
+  <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
+    <MenuItem onClick={handleStorePayments}>Store Payments</MenuItem>
+    <MenuItem onClick={handlePayoutManagement}>Customer Payouts</MenuItem>
+    <MenuItem onClick={handleProfile}>Profile</MenuItem>
+    <MenuItem onClick={handleLogout}>Logout</MenuItem>
+  </MenuPanel>
+)
+
+const StoreAdminMenu = ({
+  sideMenu,
+  setsideMenu,
+  handleHome,
+  handlpickup,
+  handleStorePayments,
+  handlePayoutLimits,
+  handleProfile,
+  handleLogout,
+}) => (
+  <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
+    <MenuItem onClick={handleHome}>Home</MenuItem>
+    <MenuItem onClick={handlpickup}>Pickup & Cancel Device</MenuItem>
+    <MenuItem onClick={handleStorePayments}>Store Payments</MenuItem>
+    <MenuItem onClick={handlePayoutLimits}>Payout Limits</MenuItem>
     <MenuItem onClick={handleProfile}>Profile</MenuItem>
     <MenuItem onClick={handleLogout}>Logout</MenuItem>
   </MenuPanel>
@@ -155,6 +242,7 @@ const TechnicianMenu = ({ sideMenu, handleHome, handleProfile, handleLogout }) =
 
 const SuperAdminProfile = ({
   sideMenu,
+  setsideMenu,
   profile,
   handleHome,
   handleProfile,
@@ -173,23 +261,37 @@ const SuperAdminProfile = ({
   handleQuoteTracking,
   handleCouponManagement,
   handleDynamicPricing,
+  handlePayoutManagement,
+  handleStorePayments,
+  handlePayoutLimits,
 }) => {
   const isCompanyAdmin = profile.role === USER_ROLES.COMPANY_ADMIN
   const isSuperAdmin = profile.role === USER_ROLES.SUPER_ADMIN
+  // Sub Admin: their assigned companies. Settings shared by every company
+  // (pricing, coupons, dynamic pricing, warehouse) stay with Super Admin.
+  const isSubAdmin = profile.role === USER_ROLES.SUB_ADMIN
+  const showsGlobalSettings = !isCompanyAdmin && !isSubAdmin
   return (
-    <MenuPanel sideMenu={sideMenu}>
+    <MenuPanel sideMenu={sideMenu} setsideMenu={setsideMenu}>
       <MenuItem onClick={handleHome}>Home</MenuItem>
       <MenuItem onClick={handleProfile}>Profile</MenuItem>
-      {!isCompanyAdmin && <MenuItem onClick={handleGrade}>Grade Pricing</MenuItem>}
+      {showsGlobalSettings && <MenuItem onClick={handleGrade}>Grade Pricing</MenuItem>}
       <MenuItem onClick={handleRegister}>Register User</MenuItem>
       <MenuItem onClick={handleBulkUploadHistory}>Bulk Upload History</MenuItem>
       <MenuItem onClick={handleStoreListing}>Store Listing</MenuItem>
       <MenuItem onClick={handleStoreReport}>Store Report</MenuItem>
+      <MenuItem onClick={handlePayoutManagement}>Customer Payouts</MenuItem>
+      <MenuItem onClick={handleStorePayments}>Store Payments</MenuItem>
+      <MenuItem onClick={handlePayoutLimits}>Payout Limits</MenuItem>
       <MenuItem onClick={handleQuoteTracking}>Quote Tracking</MenuItem>
-      {!isCompanyAdmin && <MenuItem onClick={handleCouponManagement}>Coupon Management</MenuItem>}
+      {showsGlobalSettings && <MenuItem onClick={handleCouponManagement}>Coupon Management</MenuItem>}
       <MenuItem onClick={handleTable}>Customer Table</MenuItem>
-      {!isCompanyAdmin && <MenuItem onClick={handleCompanyListing}>Company Listing</MenuItem>}
-      {!isCompanyAdmin && <MenuItem onClick={handleDynamicPricing}>Dynamic Pricing</MenuItem>}
+      {!isCompanyAdmin && (
+        <MenuItem onClick={handleCompanyListing}>
+          {isSubAdmin ? 'My Companies' : 'Company Listing'}
+        </MenuItem>
+      )}
+      {showsGlobalSettings && <MenuItem onClick={handleDynamicPricing}>Dynamic Pricing</MenuItem>}
       <MenuItem onClick={handlpickup}>Pickup & Cancel Device</MenuItem>
       {isSuperAdmin && <MenuItem onClick={handleLogistics}>Warehouse & Logistics</MenuItem>}
       <MenuItem onClick={handleTechnician}>Technician Report</MenuItem>

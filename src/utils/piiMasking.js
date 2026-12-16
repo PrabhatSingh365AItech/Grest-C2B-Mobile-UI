@@ -130,12 +130,12 @@ export function maskAccountNumber(accountNumber) {
 }
 
 export function canViewFullPII(userRole) {
-  const fullAccessRoles = ['Super Admin', 'Admin Manager']
+  const fullAccessRoles = ['Super Admin', 'Sub Admin', 'Admin Manager']
   return fullAccessRoles.includes(userRole)
 }
 
 export function canViewFullPhone(userRole) {
-  const phoneAccessRoles = ['Super Admin', 'Admin Manager', 'Technician']
+  const phoneAccessRoles = ['Super Admin', 'Sub Admin', 'Admin Manager', 'Technician']
   return phoneAccessRoles.includes(userRole)
 }
 

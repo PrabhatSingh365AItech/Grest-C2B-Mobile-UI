@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { BeatLoader } from 'react-spinners'
@@ -24,6 +24,7 @@ const initForm = {
   city: '',
   address: '',
   companyId: '',
+  assignedCompanies: [],
 }
 
 const applyCompanyForAdmin = (
@@ -40,6 +41,8 @@ const applyCompanyForAdmin = (
   }
 }
 
+// Super Admin: every company. Sub Admin: the backend returns only the
+// companies assigned to them.
 const fetchCompaniesIfSuperAdmin = async (
   isSuperAdmin,
   token,
@@ -82,14 +85,25 @@ const buildRegisterUserPayload = (formData, LoggedInUser, isCompanyAdmin) => {
 
   const payload = { ...formData, companyId: finalCompanyId }
 
+  // Sub Admin: no store; the first ticked company is their main company.
+  if (formData.role === USER_ROLES.SUB_ADMIN) {
+    delete payload.storeId
+    delete payload.assignedStores
+    payload.companyId = formData.assignedCompanies[0]
+    return payload
+  }
+  delete payload.assignedCompanies
+
   if (
     formData.role === USER_ROLES.ADMIN_MANAGER ||
+    formData.role === USER_ROLES.MANAGER ||
     formData.role === USER_ROLES.TECHNICIAN
   ) {
     delete payload.storeId
   } else if (
     formData.role === USER_ROLES.SUPER_ADMIN ||
-    formData.role === USER_ROLES.COMPANY_ADMIN
+    formData.role === USER_ROLES.COMPANY_ADMIN ||
+    formData.role === USER_ROLES.ACCOUNTS_USER
   ) {
     delete payload.storeId
     delete payload.assignedStores
@@ -105,6 +119,7 @@ const RegisterUser = () => {
   const LoggedInUser = JSON.parse(sessionStorage.getItem('profile'))
 
   const isSuperAdmin = LoggedInUser?.role === USER_ROLES.SUPER_ADMIN
+  const isSubAdmin = LoggedInUser?.role === USER_ROLES.SUB_ADMIN
   const isCompanyAdmin = LoggedInUser?.role === USER_ROLES.COMPANY_ADMIN
   const isAdminManager = LoggedInUser?.role === USER_ROLES.ADMIN_MANAGER
 
@@ -121,6 +136,10 @@ const RegisterUser = () => {
   const { storeData, loading } = useStoreData(isSuperAdmin, setFormData)
 
   const [errMsg, setErrMsg] = useState('')
+  // True while the new user is being saved: shows the loader and disables
+  // Submit. The ref also blocks a second click before React re-renders.
+  const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
   usePasswordValidation(formData.password, setPasswordValid, setErrMsg)
 
   useEffect(() => {
@@ -133,10 +152,10 @@ const RegisterUser = () => {
   }, [isCompanyAdmin, isAdminManager, LoggedInUser])
 
   useEffect(() => {
-    fetchCompaniesIfSuperAdmin(isSuperAdmin, token, setCompanies).catch(
+    fetchCompaniesIfSuperAdmin(isSuperAdmin || isSubAdmin, token, setCompanies).catch(
       console.error
     )
-  }, [token, isSuperAdmin])
+  }, [token, isSuperAdmin, isSubAdmin])
 
   useEffect(() => {
     fetchStoresByCompanyId(formData.companyId, token, setStores)
@@ -167,7 +186,19 @@ const RegisterUser = () => {
   const submitHandler = async (event) => {
     event.preventDefault()
 
-    if (!formData.companyId) {
+    if (
+      formData.role === USER_ROLES.SUB_ADMIN &&
+      !(formData.assignedCompanies || []).length
+    ) {
+      setModal({
+        open: true,
+        success: false,
+        msg: 'Please tick at least one company for the Sub Admin',
+      })
+      return
+    }
+
+    if (formData.role !== USER_ROLES.SUB_ADMIN && !formData.companyId) {
       setModal({
         open: true,
         success: false,
@@ -176,6 +207,11 @@ const RegisterUser = () => {
       return
     }
 
+    if (submittingRef.current) {
+      return
+    }
+    submittingRef.current = true
+    setSubmitting(true)
     try {
       const payload = buildRegisterUserPayload(
         formData,
@@ -201,6 +237,9 @@ const RegisterUser = () => {
         success: false,
         msg: error.response?.data?.msg || 'Failed to add new user',
       })
+    } finally {
+      submittingRef.current = false
+      setSubmitting(false)
     }
   }
 
@@ -216,7 +255,7 @@ const RegisterUser = () => {
         onClose={() => setModal((m) => ({ ...m, bulk: false }))}
       />
 
-      {loading && (
+      {(loading || submitting) && (
         <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
           <BeatLoader color='var(--primary-color)' size={15} />
         </div>
@@ -235,12 +274,12 @@ const RegisterUser = () => {
           boxShadow:
             'rgba(0, 0, 0, 0.3) 0px 0px 10px, rgba(0, 0, 0, 0.1) 0px 5px 12px',
         }}
-        className='items-center bg-white max-w-[900px] flex py-8 mx-auto mt-4 justify-center flex-col'
+        className='items-center bg-white w-full max-w-[900px] flex py-6 sm:py-8 px-3 sm:px-4 md:px-0 mx-auto mt-4 justify-center flex-col'
       >
-        <div className='flex flex-col w-[900px]'>
-          <div className='mb-6 flex flex-col gap-2 border-b-2 pb-2 mr-10 ml-10'>
-            <div className='flex items-center gap-6 justify-center flex-wrap'>
-              <p className='text-4xl font-bold'>Register User</p>
+        <div className='flex flex-col w-full min-w-0'>
+          <div className='mb-6 flex flex-col gap-2 border-b-2 pb-2 mr-4 ml-4 sm:mr-6 sm:ml-6 md:mr-10 md:ml-10'>
+            <div className='flex items-center gap-4 sm:gap-6 justify-center flex-wrap text-center'>
+              <p className='text-2xl sm:text-3xl md:text-4xl font-bold'>Register User</p>
               <button
                 onClick={() => setModal((m) => ({ ...m, bulk: true }))}
                 className='font-medium text-sm text-white px-4 py-2 rounded bg-primary'
@@ -248,10 +287,10 @@ const RegisterUser = () => {
                 Bulk Upload
               </button>
             </div>
-            <p className='text-lg'>All fields marked with * are required</p>
+            <p className='text-base sm:text-lg'>All fields marked with * are required</p>
           </div>
 
-          <div className='flex flex-wrap gap-2 ml-10 mb-10'>
+          <div className='flex flex-wrap gap-2 ml-4 sm:ml-6 md:ml-10 mb-10'>
             <button
               onClick={() => navigate('/registeruserdetails')}
               className='font-medium text-sm text-white p-3 rounded bg-primary'
@@ -263,9 +302,11 @@ const RegisterUser = () => {
           <UserForm
             formData={formData}
             submitHandler={submitHandler}
+            submitting={submitting}
             handleChange={handleChange}
             storeData={storeData}
             isSuperAdmin={isSuperAdmin}
+            isSubAdmin={isSubAdmin}
             isCompanyAdmin={isCompanyAdmin}
             isAdminManager={isAdminManager}
             errMsg={errMsg}

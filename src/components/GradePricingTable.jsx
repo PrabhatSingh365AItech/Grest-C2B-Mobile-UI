@@ -1,4 +1,5 @@
 import React from 'react'
+import DataCard, { CardField } from './DataCard/DataCard'
 
 const GradePricingTable = ({ deviceCategory, tableData }) => {
   const gradeColumns = [
@@ -26,9 +27,44 @@ const GradePricingTable = ({ deviceCategory, tableData }) => {
   )
 
   return (
-    <div className='m-2  w-[90%] md:m-5 overflow-x-auto'>
-      <div className='min-w-full'>
-        <table className='w-full border border-primary'>
+    <>
+      {/* Phones and tablets: cards */}
+      <div className='m-2 grid flex-1 grid-cols-1 gap-3 md:m-5 md:grid-cols-2 lg:hidden'>
+        {tableData.map((listItem, index) => (
+          <DataCard
+            key={index}
+            title={listItem.model?.name || '-'}
+            subtitle={
+              listItem.model?.name
+                ? listItem.model.name.split(' ')[0]
+                : '-'
+            }
+            amount={listItem.grades?.A_PLUS || '-'}
+          >
+            <CardField label='Brand'>
+              {listItem.model?.name
+                ? listItem.model.name.split(' ')[0]
+                : '-'}
+            </CardField>
+            <CardField label='Updated At'>
+              {new Date(listItem.updatedAt).toLocaleDateString('en-GB')}
+            </CardField>
+            <CardField label='Storage'>{listItem.storage}</CardField>
+            <CardField label='A+ Price'>
+              {listItem.grades?.A_PLUS || '-'}
+            </CardField>
+          </DataCard>
+        ))}
+        {tableData.length === 0 && (
+          <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>
+            No records found.
+          </p>
+        )}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='m-2 hidden w-[90%] overflow-x-auto md:m-5 lg:block'>
+        <table className='w-full min-w-[600px] border border-primary'>
           <thead className='bg-primary text-white'>
             <tr>
               <th className='p-2 text-sm md:p-3 md:text-base'>Model Details</th>
@@ -74,7 +110,7 @@ const GradePricingTable = ({ deviceCategory, tableData }) => {
           </tbody>
         </table>
       </div>
-    </div>
+    </>
   )
 }
 

@@ -109,13 +109,22 @@ const redirectUser = (role, navigate) => {
       navigate('/adminmodels')
       break
     case 'Admin Manager':
+    case 'Sub Admin':
     case 'Company Admin':
+    case 'Manager':
+    case 'Store Admin':
     case 'Super_Admin_Unicorn':
     case 'Admin_Manager_Unicorn':
       navigate(customTable)
       break
+    case 'Accounts User':
+      navigate('/store-payments')
+      break
     case 'Technician':
       navigate('/devicepickupdashboard')
+      break
+    case 'Logistics Admin':
+      navigate('/logistics')
       break
     case 'Sale User':
     default:
@@ -241,11 +250,11 @@ const Login = () => {
         redirectUser(profile.role, navigate)
       })
       .catch((err) => {
-        toast.error('Please enter correct login credentials')
-        setIsLoading(false)
-        setError(
+        const message =
           err.response?.data?.error || 'Please enter correct login credentials'
-        )
+        toast.error(message)
+        setIsLoading(false)
+        setError(message)
       })
   }
 

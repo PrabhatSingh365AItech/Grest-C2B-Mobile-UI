@@ -372,15 +372,15 @@ const PricingFormCard = ({
 )
 
 const ConfirmModal = ({ editCompanyId, formData, saving, onCancel, onConfirm }) => (
-  <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50'>
-    <div className='bg-white rounded-lg p-6 max-w-md mx-4 shadow-xl'>
+  <div className='fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4'>
+    <div className='bg-white rounded-lg p-4 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl'>
       <p className='text-lg font-semibold mb-2'>
         {getConfirmTitle(editCompanyId, formData.isEnabled)}
       </p>
       <p className='text-sm text-gray-600 mb-4'>
         {getConfirmDescription(editCompanyId, formData.isEnabled)}
       </p>
-      <div className='flex gap-3 justify-end'>
+      <div className='flex flex-col-reverse gap-3 sm:flex-row sm:justify-end'>
         <button
           type='button'
           onClick={onCancel}

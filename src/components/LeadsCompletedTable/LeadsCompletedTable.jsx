@@ -7,6 +7,7 @@ import CustomerFormDetails from '../CustomerFormDetails'
 import PurchaseReceipt from '../PurchaseReceipt'
 import { fetchSignatureAsBase64 } from '../../utils/fetchSignatureAsBase64'
 import SecureField from '../SecureField'
+import DataCard, { CardField } from '../DataCard/DataCard'
 
 const getUserName = (val) => {
   if (val?.userId?.firstName) {
@@ -168,6 +169,90 @@ const TableRow = ({
   </tr>
 )
 
+const LeadCard = ({
+  val,
+  index,
+  userRole,
+  onDetailsClick,
+  onImageClick,
+  onPDFClick,
+}) => {
+  const date = new Date(val?.createdAt).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+  return (
+    <DataCard
+      title={val?.modelId?.name || 'Device'}
+      subtitle={`${val?.companyInfo?.name || 'N/A'} • ${date}`}
+      amount={
+        val?.finalPrice !== undefined && val?.finalPrice !== null
+          ? `₹${val.finalPrice}`
+          : '-'
+      }
+      badges={
+        <>
+          <span className='inline-block rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800'>
+            {val?.gradeId?.grade || val?.grade || 'N/A'}
+          </span>
+          <span className='inline-block rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800'>
+            {val?.categoryInfo?.categoryName || '-'}
+          </span>
+        </>
+      }
+    >
+      <CardField label='Date'>{date}</CardField>
+      <CardField label='Username'>{getUserName(val)}</CardField>
+      <CardField label='Variant'>{getStorage(val)}</CardField>
+      <CardField label='Price'>{val?.actualPrice}</CardField>
+      <CardField label='Negotiation Amt'>
+        {val?.negotiatedAmount ?? 0}
+      </CardField>
+      <CardField label='Coupon Amt'>{val?.couponDiscount ?? 0}</CardField>
+      <CardField label='Bonus Amt'>
+        {val?.slabApplied ? val?.slabBonusAmount : 0}
+      </CardField>
+      <CardField label='Unique Id'>{val?.uniqueCode}</CardField>
+      <CardField label='IMEI No.'>
+        {userRole === 'Company Admin' ? (
+          val?.documentId?.IMEI
+        ) : (
+          <SecureField value={val?.documentId?.IMEI} type='imei' />
+        )}
+      </CardField>
+      <CardField label='Reason'>{val?.reason || 'N/A'}</CardField>
+      <CardField label='Customer Name'>{val?.name}</CardField>
+      <CardField label='Customer Mobile'>
+        <SecureField value={val?.phoneNumber} type='phone' />
+      </CardField>
+      <CardField label='Customer Email'>
+        <SecureField value={val?.emailId} type='email' />
+      </CardField>
+      <div className='col-span-2 flex flex-wrap items-center gap-4 border-t border-gray-200 pt-3'>
+        <p
+          onClick={() => onDetailsClick(val)}
+          className='cursor-pointer text-sm font-semibold text-primary'
+        >
+          Details
+        </p>
+        <p
+          onClick={() => onImageClick(index)}
+          className='cursor-pointer text-sm font-semibold text-primary'
+        >
+          Click to open images
+        </p>
+        <FaFilePdf
+          size={26}
+          color='red'
+          onClick={() => onPDFClick(index)}
+          className='cursor-pointer'
+        />
+      </div>
+    </DataCard>
+  )
+}
+
 const LeadsCompletedTable = ({ data }) => {
   const [showModal, setShowModal] = useState(false)
   const [showImageModal, setShowImageModal] = useState(false)
@@ -243,12 +328,12 @@ const LeadsCompletedTable = ({ data }) => {
   }
 
   return (
-    <div className='m-2 overflow-x-auto md:m-5'>
-      <table className='w-full border border-primary'>
-        <TableHeader />
-        <tbody>
-          {data.map((val, index) => (
-            <TableRow
+    <div>
+      {/* Phones and tablets: cards */}
+      <div className='m-2 grid grid-cols-1 gap-3 md:m-5 md:grid-cols-2 lg:hidden'>
+        {data.length > 0 ? (
+          data.map((val, index) => (
+            <LeadCard
               key={index}
               val={val}
               index={index}
@@ -257,13 +342,37 @@ const LeadsCompletedTable = ({ data }) => {
               onImageClick={handleImageModal}
               onPDFClick={handleGeneratePdf}
             />
-          ))}
-        </tbody>
-      </table>
+          ))
+        ) : (
+          <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>
+            No records found.
+          </p>
+        )}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='m-2 hidden overflow-x-auto md:m-5 lg:block'>
+        <table className='w-full border border-primary'>
+          <TableHeader />
+          <tbody>
+            {data.map((val, index) => (
+              <TableRow
+                key={index}
+                val={val}
+                index={index}
+                userRole={userRole}
+                onDetailsClick={handleDetailsClick}
+                onImageClick={handleImageModal}
+                onPDFClick={handleGeneratePdf}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {showModal && (
-        <div className='z-50 fixed flex items-center inset-0 justify-center '>
-          <div className='rounded w-96 p-4 bg-white relative mx-auto shadow-lg modal-container '>
+        <div className='z-50 fixed flex items-center justify-center inset-0 bg-black bg-opacity-50 p-4'>
+          <div className='rounded w-full max-w-md p-4 bg-white relative mx-auto shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
             <div className='modal-content '>
               <CustomerFormDetails
                 QNAData={QNAData}
@@ -274,8 +383,8 @@ const LeadsCompletedTable = ({ data }) => {
         </div>
       )}
       {showImageModal && (
-        <div className='inset-0 z-50 fixed flex justify-center items-center'>
-          <div className='bg-white rounded p-4 w-96 mx-auto relative shadow-lg modal-container '>
+        <div className='inset-0 z-50 fixed flex justify-center items-center bg-black bg-opacity-50 p-4'>
+          <div className='bg-white rounded p-4 w-full max-w-md mx-auto relative shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
             <div className='modal-content '>
               <CustomerImageDetails
                 imageData={data[dataIndex]}

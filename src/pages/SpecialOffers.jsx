@@ -19,6 +19,9 @@ import ReactDOMServer from "react-dom/server";
 import html2pdf from "html2pdf.js";
 import PurchaseReceipt from "../components/PurchaseReceipt";
 import { IoArrowBack } from "react-icons/io5";
+import { toast } from "react-hot-toast";
+import { getSellNowErrorMessage } from "../utils/payoutErrorMessages";
+import LimitBlockedModal from "../components/PayoutLimit/LimitBlockedModal";
 export const CouponCard = ({ title, code, hanldePermanenet, isSelected }) => {
   return (
     <div
@@ -141,6 +144,40 @@ function hanldlejsx_pdf(leadData, setReceipt) {
     .catch((err) => console.error("PDF Generation Error:", err));
 }
 
+// Price fields of the sale, in the order the server reads them. Dynamic
+// pricing sends the slab and quote details too.
+const appendPriceFields = (formData, sale) => {
+  const {
+    responseData,
+    deviceType,
+    dynamicPricingEnabled,
+    isSlabApplied,
+    exactValue,
+    slabBonusAmount,
+    negotiatedAmount,
+    slabApplied,
+    totalCouponDiscount,
+  } = sale;
+  // Laptops (CTG1) carry a conversion fee.
+  const conversionFee = deviceType === 'CTG1' ? Number(responseData.conversionFee) : 0;
+  if (dynamicPricingEnabled) {
+    const baseVal = isSlabApplied ? Number(exactValue) : Number(exactValue) - Number(slabBonusAmount);
+    formData.append("sellingPrice", baseVal - conversionFee);
+    formData.append("bonusPrice", 0);
+    formData.append("negotiatedAmount", negotiatedAmount);
+    formData.append("slabBonusAmount", slabBonusAmount);
+    formData.append("slabApplied", slabApplied);
+    formData.append("exactValue", exactValue);
+    formData.append("quotedPrice", responseData.quotedPrice ?? (Number(exactValue) - Number(slabBonusAmount)));
+    formData.append("couponDiscount", totalCouponDiscount);
+  } else {
+    formData.append("sellingPrice", Math.round(responseData.price) - conversionFee);
+    formData.append("bonusPrice", 0);
+    formData.append("negotiatedAmount", negotiatedAmount);
+    formData.append("couponDiscount", totalCouponDiscount);
+  }
+};
+
 const SpecialOffers = () => {
   const storedDisableBtn = sessionStorage.getItem("disableBtn");
   const initialDisableBtn = storedDisableBtn
@@ -151,11 +188,13 @@ const SpecialOffers = () => {
   const [discountData, setDiscountData] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Store payout limit too low for this sale: offer "Request more limit".
+  const [limitBlocked, setLimitBlocked] = useState(null);
   const responseData = useSelector((state) => state.responseData);
   const Price = useSelector((state) => state.responseData.price);
   const [isSelected, setIsSelected] = useState(null);
   const [extraBonus, setExtraBonus] = useState(0);
-  const [disableBtn, setDisableBtn] = useState(initialDisableBtn);
+  const [, setDisableBtn] = useState(initialDisableBtn);
   const dispatch = useDispatch(false);
   const { setAnswers } = useQuestionContext();
   const leadId = sessionStorage.getItem("LeadId");
@@ -242,18 +281,6 @@ const SpecialOffers = () => {
         console.log(err);
       });
   };
-  const navigateHome = () => {
-    if (disableBtn) {
-      setTimeout(() => {
-        navigate("/selectDeviceType");
-        sessionStorage.setItem("disableBtn", JSON.stringify(false));
-        sessionStorage.setItem("myMessageKey", "");
-      }, 30000);
-    } else {
-      console.log("clicked");
-    }
-  };
-
   const handleSubmit = () => {
     setIsLoading(true);
     const userIdToken = sessionStorage.getItem("authToken");
@@ -263,23 +290,17 @@ const SpecialOffers = () => {
     const deviceType = sessionStorage.getItem("DeviceType");
     const newCouponVal = getCouponVal(isSelected);
     const totalCouponDiscount = Number(couponDiscount) + newCouponVal;
-    if (dynamicPricingEnabled) {
-      const baseVal = isSlabApplied ? Number(exactValue) : Number(exactValue) - Number(slabBonusAmount);
-      const sellingPrice = baseVal - (deviceType === 'CTG1' ? Number(responseData.conversionFee) : 0);
-      formData.append("sellingPrice", sellingPrice);
-      formData.append("bonusPrice", 0);
-      formData.append("negotiatedAmount", negotiatedAmount);
-      formData.append("slabBonusAmount", slabBonusAmount);
-      formData.append("slabApplied", slabApplied);
-      formData.append("exactValue", exactValue);
-      formData.append("quotedPrice", responseData.quotedPrice ?? (Number(exactValue) - Number(slabBonusAmount)));
-      formData.append("couponDiscount", totalCouponDiscount);
-    } else {
-      formData.append("sellingPrice", Math.round(responseData.price) - (deviceType === 'CTG1' ? Number(responseData.conversionFee) : 0));
-      formData.append("bonusPrice", 0);
-      formData.append("negotiatedAmount", negotiatedAmount);
-      formData.append("couponDiscount", totalCouponDiscount);
-    }
+    appendPriceFields(formData, {
+      responseData,
+      deviceType,
+      dynamicPricingEnabled,
+      isSlabApplied,
+      exactValue,
+      slabBonusAmount,
+      negotiatedAmount,
+      slabApplied,
+      totalCouponDiscount,
+    });
     axios
       .post(
         `${
@@ -290,14 +311,26 @@ const SpecialOffers = () => {
       )
       .then((response) => {
         setAnswers([]);
+        if (response.data.payout) {
+          sessionStorage.setItem(
+            "activePayout",
+            JSON.stringify(response.data.payout)
+          );
+        } else {
+          sessionStorage.removeItem("activePayout");
+        }
         sessionStorage.setItem("messageReceived", response.data.message);
         sessionStorage.setItem("disableBtn", JSON.stringify(true));
         setDisableBtn(true);
         navigate("/productsold");
-        navigateHome();
       })
       .catch((err) => {
-        console.log(err);
+        const data = err?.response?.data;
+        if (data?.errorCode === "PAYOUT_LIMIT_TOO_LOW" && data?.payoutLimit?.storeId) {
+          setLimitBlocked(data.payoutLimit);
+        } else {
+          toast.error(getSellNowErrorMessage(err));
+        }
         setIsLoading(false);
       });
   };
@@ -349,6 +382,9 @@ const SpecialOffers = () => {
         couponCode={couponCode}
         couponDiscount={couponDiscount}
       />
+      {limitBlocked && (
+        <LimitBlockedModal details={limitBlocked} onClose={() => setLimitBlocked(null)} />
+      )}
     </div>
   );
 };
@@ -441,9 +477,14 @@ const SubSpecialOffers = ({
             View Summary
           </p>
         </div>
-        <div
+        <button
+          type="button"
           onClick={handleSubmit}
-          className={`bg-primary relative text-center py-1 px-2 rounded-lg flex justify-between text-white items-center cursor-pointer`}
+          disabled={isLoading}
+          className={
+            'bg-primary relative w-full text-center py-1 px-2 rounded-lg flex justify-between text-white ' +
+            'items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-70'
+          }
         >
           {isLoading && (
             <CgSpinner
@@ -452,7 +493,7 @@ const SubSpecialOffers = ({
             />
           )}
           <p className="w-full p-1 text-xl font-medium">Sell Now</p>
-        </div>
+        </button>
       </div>
       <SummaryModal
         show={showModal}

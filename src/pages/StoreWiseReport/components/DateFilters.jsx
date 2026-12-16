@@ -8,7 +8,7 @@ const DateFilters = ({
   handleToDateChange,
 }) => (
   <>
-    <div className='w-[15%]'>
+    <div className='w-full md:w-[15%]'>
       <DatePicker
         selected={fromDate}
         onChange={handleFromDateChange}
@@ -17,7 +17,7 @@ const DateFilters = ({
         placeholderText='Select from date'
       />
     </div>
-    <div className='w-[15%]'>
+    <div className='w-full md:w-[15%]'>
       <DatePicker
         selected={toDate}
         onChange={handleToDateChange}

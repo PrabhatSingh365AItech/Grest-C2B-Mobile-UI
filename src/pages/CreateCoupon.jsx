@@ -30,9 +30,9 @@ const ResultModal = ({ isOpen, isSuccess, message, onClose }) => {
     return null;
   }
   return (
-    <div className="fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50">
+    <div className="fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50 p-4">
       <div
-        className={`bg-white w-1/2 rounded-lg flex flex-col justify-center items-center p-5 gap-5 ${
+        className={`bg-white w-full max-w-md max-h-[90vh] overflow-y-auto rounded-lg flex flex-col justify-center items-center p-5 gap-5 ${
           isSuccess ? "text-green-500" : "text-primary"
         }`}
       >
@@ -41,10 +41,10 @@ const ResultModal = ({ isOpen, isSuccess, message, onClose }) => {
         ) : (
           <IoIosCloseCircle size={90} />
         )}
-        <h6 className="text-3xl font-bold">
+        <h6 className="text-2xl font-bold sm:text-3xl">
           {isSuccess ? "Success!" : "Error!"}
         </h6>
-        <p className="text-lg font-medium text-slate-500 text-center">
+        <p className="text-base font-medium text-slate-500 text-center sm:text-lg">
           {message}
         </p>
         <button
@@ -62,12 +62,12 @@ const ResultModal = ({ isOpen, isSuccess, message, onClose }) => {
 };
 
 const PageHeader = ({ pageTitle, navigate }) => (
-  <div className="flex flex-col w-full px-10">
+  <div className="flex flex-col w-full px-4 sm:px-10">
     <div className="mb-6 flex flex-col gap-2 border-b-2 pb-2">
       <div className="flex items-center gap-6">
-        <p className="text-4xl font-bold">{pageTitle}</p>
+        <p className="text-2xl font-bold sm:text-4xl">{pageTitle}</p>
       </div>
-      <p className="text-lg">All fields marked with * are required</p>
+      <p className="text-base sm:text-lg">All fields marked with * are required</p>
     </div>
     <div className="flex flex-wrap gap-2 mb-10">
       <button
@@ -87,7 +87,7 @@ const FormContainer = ({ children }) => (
       boxShadow:
         "rgba(0, 0, 0, 0.3) 0px 0px 10px, rgba(0, 0, 0, 0.1) 0px 5px 12px",
     }}
-    className="items-center bg-white max-w-4xl flex py-8 mx-auto mt-4 justify-center flex-col"
+    className="items-center bg-white w-full max-w-4xl flex py-6 sm:py-8 mx-auto mt-4 justify-center flex-col"
   >
     {children}
   </div>
@@ -475,7 +475,7 @@ const CreateCoupon = () => {
 
       <FormContainer>
         <PageHeader pageTitle={pageTitle} navigate={navigate} />
-        <div className="w-full px-10">
+        <div className="w-full px-4 sm:px-10">
           <CouponForm
             formData={formData}
             submitHandler={submitHandler}

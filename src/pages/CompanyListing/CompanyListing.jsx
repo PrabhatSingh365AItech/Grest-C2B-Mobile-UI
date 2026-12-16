@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import AdminNavbar from "../../components/Admin_Navbar";
 import SideMenu from "../../components/SideMenu";
 import { AiOutlineFile } from "react-icons/ai";
+import PayoutFieldHelp from "../../components/PayoutFieldHelp/PayoutFieldHelp";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
@@ -63,9 +64,77 @@ const uploadDocumentsToS3 = async (attachedFiles, userToken) => {
   return uploadedDocuments;
 };
 
+const createCompany = async ({ token, canConfigurePayout, formData }) => {
+  const uploadedDocuments = await uploadDocumentsToS3(
+    formData.attachedFiles,
+    token,
+  );
+
+  const payload = {
+    name: formData.companyName,
+    contactNumber: formData.contactNumber,
+    address: formData.address,
+    gstNumber: formData.gstNumber.toUpperCase(),
+    panNumber: formData.panNumber.toUpperCase(),
+    remarks: formData.remarks,
+    showPrice: formData.showPrice,
+    maskInfo: formData.maskInfo,
+    aadharVerificationRequired: formData.aadharVerificationRequired,
+    emailConfiguration: formData.emailConfiguration,
+    attachedDocuments: uploadedDocuments,
+  };
+
+  if (canConfigurePayout) {
+    payload.buybackPayoutSettings = {
+      ...formData.buybackPayoutSettings,
+      deviceCooldownDays: Number(
+        formData.buybackPayoutSettings.deviceCooldownDays || 0
+      ),
+      customerSellLimitCount: Number(
+        formData.buybackPayoutSettings.customerSellLimitCount || 0
+      ),
+      customerSellLimitWindowDays: Number(
+        formData.buybackPayoutSettings.customerSellLimitWindowDays || 0
+      ),
+    };
+    payload.storePaymentSettings = formData.storePaymentSettings;
+  }
+
+  const response = await axios.post(
+    `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/company/create`,
+    payload,
+    {
+      headers: {
+        Authorization: token,
+        "Content-Type": "application/json",
+      },
+    },
+  );
+
+  const companyId = response.data.result._id;
+
+  await axios.post(
+    `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/dynamic-pricing/config`,
+    {
+      companyId,
+      isEnabled: formData.dynamicPricingEnabled,
+      slabs: formData.slabs.map(s => ({
+        minValue: Number(s.minValue),
+        maxValue: Number(s.maxValue),
+        bonusAmount: Number(s.bonusAmount)
+      })),
+      effectiveFrom: formData.effectiveFrom || new Date().toISOString().split('T')[0],
+      notes: formData.pricingNotes
+    },
+    { headers: { Authorization: token } }
+  );
+
+  return response.data.result?.companyCode;
+};
+
 const FormInput = ({ label, value, onChange, required = false }) => (
-   <div className="flex flex-col w-[70%] gap-2">
-    <span className="font-medium text-xl">
+   <div className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">
       {label}
       {required && "*"}
     </span>
@@ -130,7 +199,7 @@ const SuccessNotification = ({ show, companyCode }) => {
     return null;
   }
   return (
-    <div className="ml-10 mr-10 mb-6 p-4 bg-green-100 border-2 border-green-500 rounded-lg">
+    <div className="mx-4 md:mx-10 mb-6 p-4 bg-green-100 border-2 border-green-500 rounded-lg">
       <p className="text-green-800 font-semibold">
         ✓ Company Created Successfully!
       </p>
@@ -146,6 +215,8 @@ const SuccessNotification = ({ show, companyCode }) => {
 };
 
 const CompanyListing = () => {
+  const profile = JSON.parse(sessionStorage.getItem("profile") || "{}");
+  const canConfigurePayout = profile?.role === "Super Admin";
   const [sideMenu, setsideMenu] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState([]);
   const [companyName, setCompanyName] = useState("");
@@ -162,6 +233,15 @@ const CompanyListing = () => {
     enabled: false,
     recipients: [],
     notificationTypes: ["paymentReceipt"],
+  });
+  const [buybackPayoutSettings, setBuybackPayoutSettings] = useState({
+    enabled: false,
+    deviceCooldownDays: 0,
+    customerSellLimitCount: 0,
+    customerSellLimitWindowDays: 0,
+  });
+  const [storePaymentSettings, setStorePaymentSettings] = useState({
+    mode: "COMPANY_ACCOUNTS",
   });
 
   const [dynamicPricingEnabled, setDynamicPricingEnabled] = useState(false);
@@ -192,58 +272,16 @@ const CompanyListing = () => {
     const userToken = sessionStorage.getItem("authToken");
 
     try {
-      const uploadedDocuments = await uploadDocumentsToS3(
-        attachedFiles,
-        userToken,
-      );
-
-      const payload = {
-        name: companyName,
-        contactNumber: contactNumber,
-        address: address,
-        gstNumber: gstNumber.toUpperCase(),
-        panNumber: panNumber.toUpperCase(),
-        remarks: remarks,
-        showPrice: showPrice,
-        maskInfo: maskInfo,
-        aadharVerificationRequired: aadharVerificationRequired,
-        emailConfiguration: emailConfiguration,
-        attachedDocuments: uploadedDocuments,
-      };
-
-      const response = await axios.post(
-        `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/company/create`,
-        payload,
-        {
-          headers: {
-            Authorization: userToken,
-            "Content-Type": "application/json",
-          },
-        },
-      );
-
-      const companyId = response.data.result._id;
-
-      await axios.post(
-        `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/dynamic-pricing/config`,
-        {
-          companyId,
-          isEnabled: dynamicPricingEnabled,
-          slabs: slabs.map(s => ({
-            minValue: Number(s.minValue),
-            maxValue: Number(s.maxValue),
-            bonusAmount: Number(s.bonusAmount)
-          })),
-          effectiveFrom: effectiveFrom || new Date().toISOString().split('T')[0],
-          notes: pricingNotes
-        },
-        { headers: { Authorization: userToken } }
-      );
+      const companyCode = await createCompany({
+        token: userToken,
+        canConfigurePayout,
+        formData,
+      });
 
       toast.success("Company added successfully!");
 
-      if (response.data.result && response.data.result.companyCode) {
-        setGeneratedCompanyCode(response.data.result.companyCode);
+      if (companyCode) {
+        setGeneratedCompanyCode(companyCode);
         setShowSuccess(true);
       }
 
@@ -275,6 +313,9 @@ const CompanyListing = () => {
     slabs,
     effectiveFrom,
     pricingNotes,
+    buybackPayoutSettings,
+    storePaymentSettings,
+    canConfigurePayout,
   };
 
   const setters = {
@@ -292,6 +333,8 @@ const CompanyListing = () => {
     setSlabs,
     setEffectiveFrom,
     setPricingNotes,
+    setBuybackPayoutSettings,
+    setStorePaymentSettings,
   };
 
   return (
@@ -306,14 +349,14 @@ const CompanyListing = () => {
           boxShadow:
             "rgba(0, 0, 0, 0.3) 0px 0px 10px, rgba(0, 0, 0, 0.1) 0px 5px 12px",
         }}
-        className="items-center bg-white max-w-[900px] flex py-8 mx-auto mt-4 justify-center flex-col"
+        className="w-full items-center bg-white max-w-[900px] flex py-8 mx-auto mt-4 justify-center flex-col"
       >
-        <div className="flex flex-col  w-[900px]">
-          <div className="mb-6 flex flex-col gap-2 border-b-2 mr-10 pb-2 ml-10">
-            <p className="text-4xl font-bold">Company Listing</p>
+        <div className="flex flex-col w-full max-w-[900px]">
+          <div className="mb-6 flex flex-col gap-2 border-b-2 mx-4 pb-2 md:mx-10">
+            <p className="text-2xl font-bold sm:text-4xl">Company Listing</p>
             <p className="text-lg">All fields marked with * are required</p>
           </div>
-          <div className="flex flex-wrap gap-2 ml-10 mb-10">
+          <div className="flex flex-wrap gap-2 ml-4 mb-10 md:ml-10">
             <Link
               to="/companylistingdetails"
               className="font-medium text-sm text-white p-3 rounded bg-primary"
@@ -342,11 +385,11 @@ export default CompanyListing;
 // Extracted the UI Form into a sub-component to reduce line count of main component
 const AddSlabRow = ({ slab, index, onChange, onRemove }) => (
   <div className="flex flex-col gap-1">
-    <div className="flex gap-2 items-center">
+    <div className="flex flex-wrap gap-2 items-center">
       <input
         type="number"
         placeholder="Min"
-        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-[100px] text-sm  transition"
+        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-full sm:w-[100px] text-sm transition"
         value={slab.minValue}
         onChange={(e) => onChange(index, 'minValue', e.target.value)}
       />
@@ -354,14 +397,14 @@ const AddSlabRow = ({ slab, index, onChange, onRemove }) => (
       <input
         type="number"
         placeholder="Max"
-        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-[100px] text-sm  transition"
+        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-full sm:w-[100px] text-sm transition"
         value={slab.maxValue}
         onChange={(e) => onChange(index, 'maxValue', e.target.value)}
       />
       <input
         type="number"
         placeholder="Bonus"
-        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-[100px] text-sm transition"
+        className="border border-gray-300 px-2 py-1.5 rounded-lg outline-none w-full sm:w-[100px] text-sm  transition"
         value={slab.bonusAmount}
         onChange={(e) => onChange(index, 'bonusAmount', e.target.value)}
       />
@@ -390,7 +433,7 @@ const DynamicPricingConfig = ({
   pricingNotes,
   setPricingNotes,
 }) => (
-  <div className="w-[70%] mt-2 p-4 border border-gray-200 rounded-lg">
+  <div className="w-full sm:w-[70%] mt-2 p-4 border border-gray-200 rounded-lg">
     <div className='flex items-center justify-between mb-3'>
       {sectionTitle('Dynamic Pricing & Bonus Settings')}
     </div>
@@ -418,7 +461,7 @@ const DynamicPricingConfig = ({
         <div>
           <span className="font-semibold text-sm text-gray-800">Bonus Amount Slab Table</span>
         </div>
-        <div className="flex gap-2 text-xs font-medium text-gray-500">
+        <div className="hidden sm:flex gap-2 text-xs font-medium text-gray-500">
           <span className="w-[100px]">Min Value (Rs.)</span>
           <span className="w-[30px]"></span>
           <span className="w-[100px]">Max Value (Rs.)</span>
@@ -471,6 +514,111 @@ const DynamicPricingConfig = ({
   </div>
 )
 
+const BooleanSelectField = ({ label, value, onChange }) => (
+  <div className="flex flex-col w-full sm:w-[70%] gap-2">
+    <span className="font-medium text-base sm:text-xl">{label}</span>
+    <select
+      className="border-2 px-2 py-2 rounded-lg outline-none bg-white"
+      value={value.toString()}
+      onChange={(e) => onChange(e.target.value === "true")}
+    >
+      <option value="true">True</option>
+      <option value="false">False</option>
+    </select>
+  </div>
+);
+
+const PayoutSettingsSection = ({ settings, onChange, canConfigurePayout }) => (
+  <div className="w-full sm:w-[70%] mt-2 p-4 border border-gray-200 rounded-lg space-y-4">
+    <div>
+      <span className="font-semibold text-base text-gray-800">HSBC UPI Customer Payout</span>
+      <p className="text-xs text-gray-500 mt-1">
+        Company master control and fraud limits. Store-level payout mode
+        and ceiling are configured from Store Listing.
+      </p>
+    </div>
+    <label className="flex items-center gap-3">
+      <input
+        type="checkbox"
+        checked={settings.enabled}
+        disabled={!canConfigurePayout}
+        onChange={(event) =>
+          onChange({
+            ...settings,
+            enabled: event.target.checked,
+          })
+        }
+      />
+      Enable HSBC UPI payout for this company
+    </label>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {[
+        ["Device cooldown (days)", "deviceCooldownDays"],
+        ["Customer device limit", "customerSellLimitCount"],
+        ["Customer limit window (days)", "customerSellLimitWindowDays"],
+      ].map(([label, field]) => (
+        <div key={field} className="flex flex-col gap-1.5">
+          <span className="font-medium text-sm text-gray-700 min-h-10 flex items-end">
+            <PayoutFieldHelp label={label} field={field} />
+          </span>
+          <input
+            type="number"
+            min="0"
+            className="border border-gray-300 px-3 py-2 rounded-lg outline-none focus:border-[var(--primary-color)] transition text-sm"
+            value={settings[field]}
+            disabled={!canConfigurePayout}
+            onChange={(event) =>
+              onChange({
+                ...settings,
+                [field]: event.target.value,
+              })
+            }
+          />
+        </div>
+      ))}
+    </div>
+    <p className="text-xs text-gray-500">
+      Set a limit to 0 to disable that validation. Only Super Admin can
+      change these settings.
+    </p>
+  </div>
+);
+
+const StorePaymentSection = ({ settings, onChange, canConfigurePayout }) => (
+  <div className="w-full sm:w-[70%] mt-2 p-4 border border-gray-200 rounded-lg space-y-3">
+    <div>
+      <span className="font-semibold text-base text-gray-800">Store Payment Permission</span>
+      <p className="text-xs text-gray-500 mt-1">
+        Controls who records the store payout after a payment request.
+        Only Super Admin can change this setting.
+      </p>
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <span className="font-medium text-sm text-gray-700">Payment mode</span>
+      <select
+        className="border border-gray-300 px-3 py-2 rounded-lg outline-none bg-white focus:border-[var(--primary-color)] transition text-sm"
+        value={settings.mode}
+        disabled={!canConfigurePayout}
+        onChange={(event) =>
+          onChange({
+            ...settings,
+            mode: event.target.value,
+          })
+        }
+      >
+        <option value="COMPANY_ACCOUNTS">Mode 1 - Company Accounts pays store</option>
+        <option value="MANAGER_FUNDS">Mode 2 - Manager pays from personal funds</option>
+        <option value="PREPAID_DEFERRED">Mode 3 - Pre-paid / deferred (no pickup payout)</option>
+      </select>
+    </div>
+    {!canConfigurePayout && (
+      <p className="text-xs text-amber-700">
+        Read only: ask a Super Admin to change the payment permission.
+      </p>
+    )}
+  </div>
+);
+
 const CompanyListingForm = ({
   formData,
   setters,
@@ -493,6 +641,9 @@ const CompanyListingForm = ({
     slabs,
     effectiveFrom,
     pricingNotes,
+    buybackPayoutSettings,
+    storePaymentSettings,
+    canConfigurePayout,
   } = formData;
 
   const {
@@ -510,6 +661,8 @@ const CompanyListingForm = ({
     setSlabs,
     setEffectiveFrom,
     setPricingNotes,
+    setBuybackPayoutSettings,
+    setStorePaymentSettings,
   } = setters;
 
   const handleSlabChange = (index, field, value) => {
@@ -530,7 +683,7 @@ const CompanyListingForm = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="ml-10 flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="ml-4 mr-4 flex flex-col gap-4 md:ml-10 md:mr-0">
       <FormInput
         label="Name"
         value={companyName}
@@ -547,50 +700,44 @@ const CompanyListingForm = ({
       <FormInput label="PAN Number" value={panNumber} onChange={setPanNumber} />
       <FormInput label="Remarks" value={remarks} onChange={setRemarks} />
 
-      <div className="flex flex-col w-[70%] gap-2">
-        <span className="font-medium text-xl">Show Price</span>
-        <select
-          className="border-2 px-2 py-2 rounded-lg outline-none bg-white"
-          value={showPrice.toString()}
-          onChange={(e) => setShowPrice(e.target.value === "true")}
-        >
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-      </div>
+      <BooleanSelectField
+        label="Show Price"
+        value={showPrice}
+        onChange={setShowPrice}
+      />
 
-      <div className="flex flex-col w-[70%] gap-2">
-        <span className="font-medium text-xl">Mask Info</span>
-        <select
-          className="border-2 px-2 py-2 rounded-lg outline-none bg-white"
-          value={maskInfo.toString()}
-          onChange={(e) => setMaskInfo(e.target.value === "true")}
-        >
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-      </div>
+      <BooleanSelectField
+        label="Mask Info"
+        value={maskInfo}
+        onChange={setMaskInfo}
+      />
 
-      <div className="flex flex-col w-[70%] gap-2">
-        <span className="font-medium text-xl">Aadhaar Verification</span>
-        <select
-          className="border-2 px-2 py-2 rounded-lg outline-none bg-white"
-          value={aadharVerificationRequired.toString()}
-          onChange={(e) => setAadharVerificationRequired(e.target.value === "true")}
-        >
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
-      </div>
+      <BooleanSelectField
+        label="Aadhaar Verification"
+        value={aadharVerificationRequired}
+        onChange={setAadharVerificationRequired}
+      />
 
-     <div className="w-[70%]">
+     <div className="w-full sm:w-[70%]">
         <EmailConfiguration
           value={emailConfiguration}
           onChange={setEmailConfiguration}
         />
       </div>
 
-      <div className="flex flex-col w-[70%] gap-1.5">
+      <PayoutSettingsSection
+        settings={buybackPayoutSettings}
+        onChange={setBuybackPayoutSettings}
+        canConfigurePayout={canConfigurePayout}
+      />
+
+      <StorePaymentSection
+        settings={storePaymentSettings}
+        onChange={setStorePaymentSettings}
+        canConfigurePayout={canConfigurePayout}
+      />
+
+      <div className="flex flex-col w-full sm:w-[70%] gap-1.5">
         <span className="font-medium text-sm text-gray-700">Attach Documents</span>
         <input
           className="py-2 rounded-lg outline-none text-sm"

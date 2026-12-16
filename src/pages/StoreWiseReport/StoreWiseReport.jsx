@@ -19,6 +19,9 @@ const isSelled = 'true'
 const pageLimit = 10
 const startDateFillter = '2023-01-01'
 
+// The shared search box is 350px wide; on narrow phones it shrinks to fit.
+const SEARCH_BOX_STYLE = { width: '100%', maxWidth: 350, marginLeft: 0 }
+
 const downloadExcelStoreWise = (apiData) => {
   if (!apiData || !Array.isArray(apiData)) {
     console.error('Invalid data provided for Excel download')
@@ -261,7 +264,8 @@ const useStoreMetadata = (token) => {
 const StoreWiseReport = () => {
   const token = sessionStorage.getItem('authToken')
   const LoggedInUser = JSON.parse(sessionStorage.getItem('profile'))
-  const isSuperAdmin = LoggedInUser?.role === 'Super Admin'
+  // Sub Admin: same filters, limited by the backend to the assigned companies.
+  const isSuperAdmin = ['Super Admin', 'Sub Admin'].includes(LoggedInUser?.role)
   const [currentPage, setCurrentPage] = useState(0)
   const [storeName, setStoreName] = useState(ALLstore)
   const [storeId, setStoreId] = useState('')
@@ -479,14 +483,14 @@ const UpperFilter = ({
         <SideMenu setsideMenu={setsideMenu} sideMenu={sideMenu} />
       </div>
       <div className='flex flex-col gap-3 px-4'>
-        <div className='flex flex-row gap-2 items-center justify-center'>
-          <div className='flex gap-2'>
+        <div className='flex flex-col gap-2 items-center justify-center md:flex-row md:flex-wrap lg:flex-nowrap'>
+          <div className='flex flex-wrap items-center gap-2 w-full md:w-auto'>
             <p className='font-medium'>Select Category</p>
             <select
               name=''
               id=''
               value={deviceCategory}
-              className='bg-primary text-white rounded-lg outline-none px-2 py-1'
+              className='bg-primary text-white rounded-lg outline-none px-2 py-1 w-full md:w-auto'
               onChange={(e) => setDeviceCategory(e.target.value)}
             >
               {categories.map((cat) => (
@@ -500,12 +504,12 @@ const UpperFilter = ({
               ))}
             </select>
           </div>
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap items-center gap-2 w-full md:w-auto'>
             <p className='font-medium'>Company</p>
             <select
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
-              className='bg-primary text-white rounded-lg outline-none px-2 py-1'
+              className='bg-primary text-white rounded-lg outline-none px-2 py-1 w-full md:w-auto'
             >
               <option className='bg-white text-primary font-medium' value=''>
                 All Companies
@@ -521,12 +525,12 @@ const UpperFilter = ({
               ))}
             </select>
           </div>
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap items-center gap-2 w-full md:w-auto'>
             <p className='font-medium'>Purchase Grade</p>
             <select
               value={purchaseGrade}
               onChange={(e) => setPurchaseGrade(e.target.value)}
-              className='bg-primary text-white rounded-lg outline-none px-2 py-1'
+              className='bg-primary text-white rounded-lg outline-none px-2 py-1 w-full md:w-auto'
             >
               <option className='bg-white text-primary font-medium' value=''>
                 All Grades
@@ -566,15 +570,17 @@ const UpperFilter = ({
               </option>
             </select>
           </div>
-          <div className={`${styles.search_bar_wrap}`}>
-            <input
-              onChange={(e) => setSearchValue(e.target.value)}
-              className='text-sm'
-              type='text'
-              placeholder='Search Store Name/Email/Id/Region'
-              value={searchValue}
-            />
-            <IoMdSearch onClick={() => fetchStoreData()} size={25} />
+          <div className='w-full sm:w-[250px] md:w-[350px]'>
+            <div className={styles.search_bar_wrap} style={SEARCH_BOX_STYLE}>
+              <input
+                onChange={(e) => setSearchValue(e.target.value)}
+                className='text-sm min-w-0'
+                type='text'
+                placeholder='Search Store Name/Email/Id/Region'
+                value={searchValue}
+              />
+              <IoMdSearch onClick={() => fetchStoreData()} size={25} />
+            </div>
           </div>
           <div className={styles.icons_box}>
             <IoRefresh onClick={handleSearchClear} className='' size={25} />
@@ -711,7 +717,7 @@ const MainFilter = ({
     setGrestDrop(false)
   }
   return (
-    <div className='flex flex-row w-100 gap-2 items-center justify-center'>
+    <div className='flex w-full gap-2 items-center justify-center'>
       <MainFilterSub
         setTechDrop={setTechDrop}
         techDrop={techDrop}
@@ -774,7 +780,7 @@ const MainFilterSub = ({
   handleSearchClear,
   isSuperAdmin,
 }) => (
-  <div className='flex flex-row px-5 gap-2 w-[100%] justify-center items-center'>
+  <div className='flex flex-wrap gap-2 px-2 md:px-5 w-full justify-center items-center lg:flex-nowrap'>
     <TechFilter
       techDrop={techDrop}
       setTechDrop={setTechDrop}

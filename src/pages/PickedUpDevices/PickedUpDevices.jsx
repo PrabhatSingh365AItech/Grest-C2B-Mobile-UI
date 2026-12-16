@@ -12,7 +12,8 @@ const PickedUpDevices = () => {
   const userRole = LoggedInUser?.role || "";
   const QRole = userRole === "Technician" ? userRole : "Admin";
   const token = sessionStorage.getItem("authToken");
-  const isSuperAdmin = userRole === "Super Admin";
+  // Sub Admin: same filters, limited by the backend to the assigned companies.
+  const isSuperAdmin = ["Super Admin", "Sub Admin"].includes(userRole);
   const userProfile = useSelector((state) => state.user);
   const [data, setData] = useState([]);
   const [totalCount, setTotalCount] = useState(0);

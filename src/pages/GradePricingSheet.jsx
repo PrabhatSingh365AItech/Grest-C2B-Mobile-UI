@@ -320,18 +320,18 @@ const GradePricingSheetSub = ({
         uploadProgress={uploadProgress}
       />
 
-      <div className='flex gap-2 items-center justify-center outline-none mt-5 w-[100%]'>
-        <div className='flex gap-2'>
-          <p className='font-medium'>Select Category</p>
+      <div className='mt-5 flex w-full flex-wrap items-center justify-start gap-2 px-2 outline-none md:px-5'>
+        <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center'>
+          <p className='shrink-0 font-medium'>Select Category</p>
           <select
             name=''
             id=''
-            className='bg-primary text-white rounded-lg outline-none px-2 py-1'
+            className='w-full rounded-lg bg-primary px-2 py-1 text-white outline-none sm:w-auto'
             onChange={handleDeviceCategory}
           >
             {categories.map((cat) => (
               <option
-                className='bg-white text-primary font-medium'
+                className='bg-white font-medium text-primary'
                 key={cat?._id}
                 value={cat?.categoryCode}
               >
@@ -340,27 +340,29 @@ const GradePricingSheetSub = ({
             ))}
           </select>
         </div>
-        <div className={`${styles.search_bar_wrap}`}>
-          <input
-            className='text-sm'
-            onChange={(e) => setSearchValue(e.target.value)}
-            type='text'
-            value={searchValue}
-            placeholder='Search...'
-          />
-          <IoMdSearch size={25} onClick={handleSearchClick} />
+        <div className='w-full sm:w-[250px]'>
+          <div className={styles.search_bar_wrap} style={{ width: '100%', marginLeft: 0 }}>
+            <input
+              className='min-w-0 text-sm'
+              onChange={(e) => setSearchValue(e.target.value)}
+              type='text'
+              value={searchValue}
+              placeholder='Search...'
+            />
+            <IoMdSearch size={25} onClick={handleSearchClick} />
+          </div>
         </div>
         <div className={styles.icons_box}>
           <IoRefresh onClick={handleSearchClear} size={25} className='' />
         </div>
         <button
           onClick={fetchDownloadDataGradePricingSheet}
-          className={`${styles.bulkdown_button}`}
+          className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
         >
           <FaDownload /> Bulk Download
         </button>
         <button
-          className={`${styles.bulkdown_button}`}
+          className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
           onClick={() => {
             setUploadBox(true)
           }}
@@ -368,7 +370,7 @@ const GradePricingSheetSub = ({
           <FaUpload /> Upload Price Sheet
         </button>
       </div>
-      <div className='tableconatiner flex justify-center items-center'>
+      <div className='tableconatiner flex w-full justify-center items-center overflow-x-auto px-2 md:px-5'>
         <GradePricingTable
           deviceCategory={deviceCategory}
           tableData={tableData}

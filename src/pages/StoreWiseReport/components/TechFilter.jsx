@@ -13,7 +13,7 @@ const TechFilter = ({
   allUser,
   handleTechChange,
 }) => (
-  <div className='relative w-[15%]'>
+  <div className='relative w-full md:w-[15%]'>
     <div
       className={`${styles.filter_button}`}
       onClick={() => setTechDrop(!techDrop)}

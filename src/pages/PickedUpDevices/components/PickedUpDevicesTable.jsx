@@ -144,6 +144,7 @@ const PickedUpDevicesTable = ({
     <td className={TABLE_CELL_CENTER}>
       {userRoles[userRole] === 'Store' && renderStoreActions(val)}
       {(userRole === 'Super Admin' ||
+        userRole === 'Sub Admin' ||
         userRole === 'Company Admin' ||
         userRole === 'Admin Manager') && (
         <UserAdminContent

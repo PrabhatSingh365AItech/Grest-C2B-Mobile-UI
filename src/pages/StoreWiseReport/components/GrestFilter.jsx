@@ -15,7 +15,7 @@ const GrestFilter = ({
   grestRec,
   handleGrestRecChange,
 }) => (
-  <div className='relative w-[15%]'>
+  <div className='relative w-full md:w-[15%]'>
     <div
       className={`${styles.filter_button}`}
       onClick={() => setGrestDrop(!grestDrop)}

@@ -36,7 +36,8 @@ const AdminDashboard = () => {
   } = useAdminReport();
 
   const LoggedInUser = JSON.parse(sessionStorage.getItem("profile"));
-  const isSuperAdmin = LoggedInUser?.role === "Super Admin";
+  // Sub Admin: same filters, limited by the backend to the assigned companies.
+  const isSuperAdmin = ["Super Admin", "Sub Admin"].includes(LoggedInUser?.role);
 
   const handleFromDateChange = (date) => {
     setFromDate(date);
@@ -64,17 +65,19 @@ const AdminDashboard = () => {
         <SideMenu setsideMenu={setsideMenu} sideMenu={sideMenu} />
       </div>
 
-      <div className="flex flex-col gap-4 items-center mt-5 w-full">
-        <div className="flex gap-2 items-center justify-center w-full">
-          <div className={styles.search_bar_wrap}>
-            <input
-              className="text-sm"
-              placeholder="Search..."
-              type="text"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-            />
-            <IoMdSearch size={25} onClick={fetchTableData} />
+      <div className="mt-5 flex w-full flex-col gap-4 items-stretch px-2 md:px-5">
+        <div className="flex w-full flex-wrap items-center justify-start gap-2">
+          <div className="w-full sm:w-[250px]">
+            <div className={styles.search_bar_wrap} style={{ width: "100%", marginLeft: 0 }}>
+              <input
+                className="min-w-0 text-sm"
+                placeholder="Search..."
+                type="text"
+                value={searchValue}
+                onChange={(e) => setSearchValue(e.target.value)}
+              />
+              <IoMdSearch size={25} onClick={fetchTableData} />
+            </div>
           </div>
           <div className={styles.icons_box}>
             <IoRefresh onClick={resetFilters} size={25} />
@@ -82,23 +85,29 @@ const AdminDashboard = () => {
           <button onClick={handleDownload} className={styles.bulkdown_button}>
             <FaDownload /> Bulk Download
           </button>
-          <DatePicker
-            onChange={handleFromDateChange}
-            selected={fromDate}
-            className="mt-1 p-[6px] w-[150px] sm:w-[250px] border rounded-md"
-            dateFormat="yyyy-MM-dd"
-            placeholderText="Select from date"
-            isClearable
-          />
-          <DatePicker
-            onChange={handleToDateChange}
-            selected={toDate}
-            className="mt-1 p-[6px] w-[150px] sm:w-[250px] border rounded-md"
-            dateFormat="yyyy-MM-dd"
-            placeholderText="Select to date"
-            minDate={fromDate}
-            isClearable
-          />
+          <div className="w-full sm:w-[250px]">
+            <DatePicker
+              onChange={handleFromDateChange}
+              selected={fromDate}
+              wrapperClassName="w-full"
+              className="mt-1 w-full rounded-md border p-[6px]"
+              dateFormat="yyyy-MM-dd"
+              placeholderText="Select from date"
+              isClearable
+            />
+          </div>
+          <div className="w-full sm:w-[250px]">
+            <DatePicker
+              onChange={handleToDateChange}
+              selected={toDate}
+              wrapperClassName="w-full"
+              className="mt-1 w-full rounded-md border p-[6px]"
+              dateFormat="yyyy-MM-dd"
+              placeholderText="Select to date"
+              minDate={fromDate}
+              isClearable
+            />
+          </div>
         </div>
 
         {/* Company Filter - Refactored to use shared component */}
@@ -111,7 +120,11 @@ const AdminDashboard = () => {
         )}
       </div>
 
-      {flag && <DashboardTable tableData={tableData} />}
+      {flag && (
+        <div className="w-full overflow-x-auto">
+          <DashboardTable tableData={tableData} />
+        </div>
+      )}
     </div>
   );
 };

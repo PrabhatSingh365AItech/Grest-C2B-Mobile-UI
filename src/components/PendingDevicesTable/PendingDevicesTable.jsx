@@ -1,6 +1,7 @@
 import CustomerFormDetails from '../CustomerFormDetails'
 import { useState } from 'react'
 import SecureField from '../SecureField'
+import DataCard, { CardField } from '../DataCard/DataCard'
 import PropTypes from 'prop-types'
 
 const HEADER_CLASS = 'p-2 min-w-[100px] text-sm md:p-3 md:text-base'
@@ -114,9 +115,86 @@ DeviceRow.propTypes = {
   onDetails: PropTypes.func.isRequired,
 }
 
+const DeviceCard = ({
+  device,
+  isSelected,
+  isTechnician,
+  onToggle,
+  onDetails,
+}) => {
+  const isCancelled = device?.status === 'Cancelled'
+  const showReason =
+    device?.status === 'On Hold' ||
+    isCancelled ||
+    device?.status === 'QC Done' ||
+    device?.status === 'Available For Pickup' ||
+    device?.status === 'Pending in QC'
+
+  return (
+    <DataCard
+      title={device?.modelName || '-'}
+      subtitle={new Date(device.createdAt).toLocaleDateString('en-GB')}
+      amount={getPrice(device?.price)}
+      badges={
+        <span className='inline-block rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-800'>
+          {device?.status || '-'}
+        </span>
+      }
+      note={
+        <label className='flex items-center gap-2 text-sm text-gray-700'>
+          <input
+            type='checkbox'
+            onChange={() => onToggle(device)}
+            checked={isSelected}
+            disabled={isCancelled}
+            title={
+              isCancelled ? 'Cancelled leads cannot be selected' : undefined
+            }
+          />
+          <span>{isCancelled ? 'Cancelled lead' : 'Select device'}</span>
+        </label>
+      }
+      actions={
+        isTechnician ? (
+          <button
+            type='button'
+            onClick={() => onDetails(device)}
+            className='bg-primary text-white px-3 py-1.5 rounded text-sm w-full'
+          >
+            Details
+          </button>
+        ) : undefined
+      }
+    >
+      <CardField label='RAM'>{device?.ram}</CardField>
+      <CardField label='Storage'>
+        {device?.storage ? device.storage : '512 GB'}
+      </CardField>
+      <CardField label='IMEI Number' wide>
+        <SecureField value={device?.imei} type='imei' />
+      </CardField>
+      <CardField label='Store Name'>
+        {device?.storeDetails?.storeName || 'N/A'}
+      </CardField>
+      <CardField label='Location'>{device?.location}</CardField>
+      <CardField label='Reason' wide>
+        {showReason ? device?.reason : ''}
+      </CardField>
+    </DataCard>
+  )
+}
+
+DeviceCard.propTypes = {
+  device: deviceShape.isRequired,
+  isSelected: PropTypes.bool,
+  isTechnician: PropTypes.bool,
+  onToggle: PropTypes.func.isRequired,
+  onDetails: PropTypes.func.isRequired,
+}
+
 const DetailsModal = ({ QNAData, onClose }) => (
-  <div className='z-50 fixed flex items-center inset-0 justify-center bg-black bg-opacity-50'>
-    <div className='rounded w-96 p-4 bg-white relative mx-auto shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
+  <div className='z-50 fixed flex items-center inset-0 justify-center bg-black bg-opacity-50 p-4'>
+    <div className='rounded w-full max-w-md p-4 bg-white relative mx-auto shadow-lg modal-container max-h-[90vh] overflow-y-auto'>
       <div className='modal-content'>
         <CustomerFormDetails QNAData={QNAData} closeModal={onClose} />
       </div>
@@ -204,8 +282,24 @@ const PendingDevicesTable = ({
   const isTechnician = userRole === 'Technician'
 
   return (
-    <div className='m-2 overflow-x-auto md:m-5'>
-      <table className='w-full border border-primary'>
+    <>
+      {/* Phones and tablets: cards */}
+      <div className='m-2 grid grid-cols-1 gap-3 md:m-5 md:grid-cols-2 lg:hidden'>
+        {pendingTableData.map((val, index) => (
+          <DeviceCard
+            key={val._id ?? index}
+            device={val}
+            isSelected={selectedRows.includes(val._id)}
+            isTechnician={isTechnician}
+            onToggle={handleCheckboxChange}
+            onDetails={handleDetailsClick}
+          />
+        ))}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='m-2 hidden overflow-x-auto md:m-5 lg:block'>
+        <table className='w-full border border-primary'>
         <TableHeader
           isTechnician={isTechnician}
           allSelected={allSelected}
@@ -225,10 +319,11 @@ const PendingDevicesTable = ({
           ))}
         </tbody>
       </table>
+      </div>
       {showModal && (
         <DetailsModal QNAData={QNAData} onClose={handleCloseModal} />
       )}
-    </div>
+    </>
   )
 }
 

@@ -12,6 +12,7 @@ import axios from 'axios'
 import { BeatLoader } from 'react-spinners'
 import QuotesCreatedAdminTable from '../../components/QuotesCreatedAdminTable/QuotesCreatedAdminTable'
 import * as XLSX from 'xlsx'
+import { saveAs } from 'file-saver'
 const ALLstore = 'All Stores'
 const initDate = '2023-01-01'
 
@@ -43,21 +44,21 @@ const DateRangePicker = ({
   onToDateChange,
 }) => (
   <>
-    <div className='[bg-[#F5F4F9]'>
+    <div className='w-full sm:w-auto'>
       <DatePicker
         selected={fromDate}
         onChange={onFromDateChange}
         dateFormat='yyyy-MM-dd'
-        className='mt-1 p-[6px] w-[150px] sm:w-[250px] border rounded-md'
+        className='mt-1 p-[6px] w-full sm:w-[250px] border rounded-md'
         placeholderText='Select from date'
       />
     </div>
-    <div>
+    <div className='w-full sm:w-auto'>
       <DatePicker
         selected={toDate}
         onChange={onToDateChange}
         dateFormat='yyyy-MM-dd'
-        className='mt-1 p-[6px] w-[150px] sm:w-[250px] border rounded-md'
+        className='mt-1 p-[6px] w-full sm:w-[250px] border rounded-md'
         placeholderText='Select to date'
       />
     </div>
@@ -74,7 +75,7 @@ const StoreDropdown = ({
   handleSearch,
   handleStoreChange,
 }) => (
-  <div className='relative w-[250px]'>
+  <div className='relative w-full sm:w-[250px]'>
     <div
       className={styles.filter_button}
       onClick={() => setStoreDrop(!storeDrop)}
@@ -369,22 +370,27 @@ const QuotesCreatedAdmin = () => {
         <SideMenu setsideMenu={setsideMenu} sideMenu={sideMenu} />
       </div>
       <NavigateListing />
-      <div className='flex gap-2 mx-2 items-center justify-center outline-none mt-5 w-[100%]'>
-        <div className={styles.search_bar_wrap}>
-          <input
-            onChange={(e) => setSearchValue(e.target.value)}
-            className='text-sm'
-            type='text'
-            value={searchValue}
-            placeholder='Search....'
-          />
-          <IoMdSearch onClick={getTableData} size={25} />
+      <div className='flex flex-wrap gap-2 mx-2 items-center justify-center outline-none mt-5 w-full px-2 md:px-5'>
+        <div className='w-full sm:w-[350px]'>
+          <div
+            className={styles.search_bar_wrap}
+            style={{ width: '100%', marginLeft: 0 }}
+          >
+            <input
+              onChange={(e) => setSearchValue(e.target.value)}
+              className='min-w-0 text-sm'
+              type='text'
+              value={searchValue}
+              placeholder='Search....'
+            />
+            <IoMdSearch onClick={getTableData} size={25} />
+          </div>
         </div>
-        <div className={styles.icons_box}>
+        <div className={`${styles.icons_box} shrink-0`}>
           <IoRefresh onClick={handleSearchClear} size={25} />
         </div>
         <button
-          className={styles.bulkdown_button}
+          className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
           onClick={() => fetchDownloadData(storeId)}
         >
           <FaDownload />

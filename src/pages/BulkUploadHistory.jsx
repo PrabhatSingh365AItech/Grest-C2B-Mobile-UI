@@ -1,9 +1,62 @@
 import React, { useEffect, useState, useCallback } from 'react'
+import PropTypes from 'prop-types'
 import axios from 'axios'
 import { BeatLoader } from 'react-spinners'
 import AdminNavbar from '../components/Admin_Navbar'
 import SideMenu from '../components/SideMenu'
 import UploadHistoryDetailModal from '../components/UploadHistoryDetailModal'
+import DataCard, { CardField } from '../components/DataCard/DataCard'
+
+// Phones and tablets: one card per upload; tapping opens the details.
+const HistoryCards = ({ history, onSelect }) => (
+  <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'>
+    {history.map((job) => (
+      <div
+        key={job._id}
+        className='cursor-pointer'
+        onClick={() => onSelect(job)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            onSelect(job)
+          }
+        }}
+        role='button'
+        tabIndex={0}
+      >
+        <DataCard
+          title={job.fileName}
+          subtitle={new Date(job.createdAt).toLocaleString('en-GB')}
+          badges={
+            <span className='inline-block rounded bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-800'>
+              {job.status}
+            </span>
+          }
+        >
+          <CardField label='Category'>{job.category}</CardField>
+          <CardField label='Upload Date'>
+            {new Date(job.createdAt).toLocaleString('en-GB')}
+          </CardField>
+          <CardField label='Succeeded'>
+            <span className='font-semibold text-green-600'>{job.succeeded}</span>
+          </CardField>
+          <CardField label='Rejected'>
+            <span className='font-semibold text-red-600'>{job.failed}</span>
+          </CardField>
+        </DataCard>
+      </div>
+    ))}
+    {history.length === 0 && (
+      <p className='text-center py-8 text-gray-500 col-span-full'>
+        No upload history found.
+      </p>
+    )}
+  </div>
+)
+
+HistoryCards.propTypes = {
+  history: PropTypes.array.isRequired,
+  onSelect: PropTypes.func.isRequired,
+}
 
 const BulkUploadHistory = () => {
   const [sideMenu, setSideMenu] = useState(false)
@@ -77,7 +130,11 @@ const BulkUploadHistory = () => {
   } else {
     mainContent = (
       <>
-        <div className='overflow-x-auto'>
+        {/* Phones and tablets: cards */}
+        <HistoryCards history={history} onSelect={handleRowClick} />
+
+        {/* Laptops and desktops: table */}
+        <div className='hidden overflow-x-auto lg:block'>
           <table className='w-full border border-primary'>
             <thead className='bg-primary text-white'>
               <tr>
@@ -132,7 +189,7 @@ const BulkUploadHistory = () => {
         </div>
 
         {pagination.totalRecords > 0 && pagination.totalPages > 1 && (
-          <div className='flex justify-between items-center mt-6'>
+          <div className='flex flex-col gap-3 mt-6 sm:flex-row sm:items-center sm:justify-between'>
             <span className='text-sm text-gray-600'>
               Page {pagination.currentPage} of {pagination.totalPages}
             </span>
@@ -171,9 +228,9 @@ const BulkUploadHistory = () => {
 
       <div
         style={{ boxShadow: 'rgba(0, 0, 0, 0.1) 0px 4px 12px' }}
-        className='bg-white max-w-7xl mx-auto mt-8 p-6 md:p-8 rounded-lg'
+        className='bg-white w-full max-w-7xl mx-auto mt-4 md:mt-8 p-4 md:p-8 rounded-lg'
       >
-        <h1 className='text-3xl font-bold text-gray-800 border-b pb-4 mb-6'>
+        <h1 className='text-2xl font-bold text-gray-800 border-b pb-4 mb-6 sm:text-3xl'>
           Bulk Upload History
         </h1>
 

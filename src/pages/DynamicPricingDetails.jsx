@@ -4,6 +4,7 @@ import axios from 'axios'
 import AdminNavbar from '../components/Admin_Navbar'
 import SideMenu from '../components/SideMenu'
 import AuditLogModal from '../components/AuditLogModal'
+import DataCard, { CardField } from '../components/DataCard/DataCard'
 import { toast } from 'react-hot-toast'
 import styles from './DynamicPricingDetails.module.css'
 
@@ -191,6 +192,87 @@ const DynamicPricingRow = ({ config, index, expanded, toggling, onEdit, onToggle
   )
 }
 
+const DynamicPricingCard = ({
+  config,
+  expanded,
+  toggling,
+  onEdit,
+  onToggleExpand,
+  onToggleEnable,
+  onAuditLog,
+  onDelete,
+}) => (
+  <DataCard
+    title={config.companyId?.name || 'Unknown'}
+    badges={
+      <span className={getStatusClass(config)}>{getStatusLabel(config)}</span>
+    }
+    note={
+      expanded === config._id && config.slabs?.length > 0 ? (
+        <div className='text-xs'>
+          <p className='font-medium text-gray-600 mb-2'>Slab Details</p>
+          <div className='flex gap-2 text-xs font-medium text-gray-500 border-b border-gray-300 pb-1 mb-1'>
+            <span className='flex-1'>Min</span>
+            <span className='flex-1'>Max</span>
+            <span className='flex-1'>Bonus</span>
+          </div>
+          {config.slabs.map((slab, idx) => (
+            <div
+              key={idx}
+              className='flex gap-2 py-1 text-xs border-b border-gray-200'
+            >
+              <span className='flex-1'>Rs. {slab.minValue}</span>
+              <span className='flex-1'>Rs. {slab.maxValue}</span>
+              <span className='flex-1'>Rs. {slab.bonusAmount}</span>
+            </div>
+          ))}
+        </div>
+      ) : undefined
+    }
+    actions={
+      <div className='flex flex-wrap gap-2 [&>button]:min-h-[36px] [&>button]:flex-1 [&>button]:whitespace-nowrap'>
+        <button className={styles.view_btn} onClick={() => onEdit(config)}>
+          Edit
+        </button>
+        <button
+          className={config.isEnabled ? styles.disable_btn : styles.enable_btn}
+          disabled={toggling === config._id}
+          onClick={() => onToggleEnable(config, !config.isEnabled)}
+        >
+          {getToggleButtonText(config, toggling)}
+        </button>
+        <button className={styles.view_btn} onClick={() => onAuditLog(config)}>
+          Audit Log
+        </button>
+        <button
+          className={styles.delete_btn}
+          disabled={toggling === config._id}
+          onClick={() => onDelete(config)}
+        >
+          Delete
+        </button>
+      </div>
+    }
+  >
+    <CardField label='Slabs'>
+      <span
+        className={styles.slabs_link}
+        onClick={() => onToggleExpand(config._id)}
+      >
+        {config.slabs?.length || 0} slabs
+      </span>
+    </CardField>
+    <CardField label='Effective From'>
+      {config.effectiveFrom
+        ? new Date(config.effectiveFrom).toLocaleDateString()
+        : '-'}
+    </CardField>
+    <CardField label='Notes' wide>
+      {config.notes || '-'}
+    </CardField>
+  </DataCard>
+)
+
 const DynamicPricingDetails = () => {
   const token = sessionStorage.getItem('authToken')
   const navigate = useNavigate()
@@ -279,6 +361,26 @@ const DynamicPricingDetails = () => {
     tableContent = <p className='text-gray-500 text-center py-8'>No configurations found</p>
   } else {
     tableContent = (
+      <>
+        {/* Phones and tablets: cards */}
+        <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'>
+          {configs.map((config) => (
+            <DynamicPricingCard
+              key={config._id}
+              config={config}
+              expanded={expanded}
+              toggling={toggling}
+              onEdit={handleEdit}
+              onToggleExpand={(id) => setExpanded(expanded === id ? null : id)}
+              onToggleEnable={handleToggle}
+              onAuditLog={setAuditLogModal}
+              onDelete={setDeleteConfirm}
+            />
+          ))}
+        </div>
+
+        {/* Laptops and desktops: table */}
+        <div className='hidden lg:block'>
       <table className='w-full border border-primary min-w-[600px]'>
         <thead className='bg-primary text-white'>
           <tr>
@@ -307,6 +409,8 @@ const DynamicPricingDetails = () => {
           ))}
         </tbody>
       </table>
+        </div>
+      </>
     )
   }
 

@@ -161,7 +161,7 @@ const QuoteTrackingDashboard = () => {
           onClick={handleDownload}
           disabled={isDownloading || tableData.length === 0}
           className={`
-                        flex items-center justify-center gap-2 px-4 py-2.5 w-48 text-sm font-semibold text-white 
+                        flex items-center justify-center gap-2 px-4 py-2.5 w-full sm:w-48 text-sm font-semibold text-white 
                          bg-primary rounded-lg shadow-md
                         transition-all duration-200 ease-in-out
                         active:scale-95

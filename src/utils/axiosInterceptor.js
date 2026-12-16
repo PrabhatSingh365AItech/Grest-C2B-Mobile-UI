@@ -15,6 +15,9 @@ const activeToasts = {
 // Track if a redirect is already happening
 let isRedirecting = false
 
+const isPublicPayoutPage = () =>
+  window.location.pathname.startsWith('/payout/')
+
 // Helper: show toast once per key
 const showToastOnce = (key, message, options) => {
   if (activeToasts[key]) {
@@ -55,8 +58,57 @@ const handleLogout = (message) => {
 
   setTimeout(() => {
     isRedirecting = false
+    if (isPublicPayoutPage()) {
+      return
+    }
     window.location.href = '/'
   }, 1500)
+}
+
+// An error the server answered: inactive login, 401, 403 and 429 are
+// handled; anything else is passed on unchanged.
+const handleStatusError = (error) => {
+  const { status, data } = error.response
+
+  // Inactive account on the login screen: the login page shows the
+  // message itself, so no extra toast and the original error is kept.
+  if (
+    data?.code === 'ACCOUNT_INACTIVE' &&
+    String(error.config?.url || '').includes('/api/users/login')
+  ) {
+    return Promise.reject(error)
+  }
+
+  // 401 Unauthorized
+  if (status === 401) {
+    const message = data?.message || 'Session expired. Please login again.'
+    handleLogout(message)
+    return Promise.reject(new Error(message))
+  }
+
+  // 403 Forbidden
+  if (status === 403) {
+    const message =
+      data?.message || data?.msg || 'Access denied. Insufficient permissions.'
+    showToastOnce('403', message, {
+      duration: 4000,
+      position: TOAST_POSITION,
+    })
+    return Promise.reject(new Error(message))
+  }
+
+  // 429 Too Many Requests
+  if (status === 429) {
+    const message =
+      data?.message || 'Too many requests. Please try again later.'
+    showToastOnce('429', message, {
+      duration: 5000,
+      position: TOAST_POSITION,
+    })
+    return Promise.reject(new Error(message))
+  }
+
+  return Promise.reject(error)
 }
 
 // Centralized API error handler
@@ -67,49 +119,16 @@ const handleResponseError = (error) => {
   }
 
   if (error.response) {
-    const { status, data } = error.response
-
-    // 401 Unauthorized
-    if (status === 401) {
-      const message = data?.message || 'Session expired. Please login again.'
-      handleLogout(message)
-      return Promise.reject(new Error(message))
-    }
-
-    // 403 Forbidden
-    if (status === 403) {
-      const message =
-        data?.message || data?.msg || 'Access denied. Insufficient permissions.'
-      showToastOnce('403', message, {
-        duration: 4000,
-        position: TOAST_POSITION,
-      })
-      return Promise.reject(new Error(message))
-    }
-
-    // 429 Too Many Requests
-    if (status === 429) {
-      const message =
-        data?.message || 'Too many requests. Please try again later.'
-      showToastOnce('429', message, {
-        duration: 5000,
-        position: TOAST_POSITION,
-      })
-      return Promise.reject(new Error(message))
-    }
+    return handleStatusError(error)
   }
 
   // Network error
-  if (!error.response) {
-    const message = 'Network error. Please check your connection.'
-    showToastOnce('network', message, {
-      duration: 4000,
-      position: TOAST_POSITION,
-    })
-    return Promise.reject(new Error(message))
-  }
-
-  return Promise.reject(error)
+  const message = 'Network error. Please check your connection.'
+  showToastOnce('network', message, {
+    duration: 4000,
+    position: TOAST_POSITION,
+  })
+  return Promise.reject(new Error(message))
 }
 
 // Request interceptor

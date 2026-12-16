@@ -10,9 +10,9 @@ const DashboardTable = ({ tableData }) => {
   }
 
   return (
-    <div className='m-2 md:m-5 '>
-      <div className='w-full '>
-        <table className='w-[100%] border border-primary'>
+    <div className='m-2 md:m-5 overflow-x-auto'>
+      <div className='w-full min-w-[900px]'>
+        <table className='w-full border border-primary'>
           <thead>
             <tr className='text-primary align-top bg-white '>
               <th className='p-2 text-sm md:p-3 md:text-base'>Total</th>

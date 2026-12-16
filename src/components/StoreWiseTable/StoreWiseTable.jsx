@@ -1,5 +1,83 @@
 import React from 'react'
+import PropTypes from 'prop-types'
 import SecureField from '../SecureField'
+import DataCard, { CardField } from '../DataCard/DataCard'
+
+const BADGE = 'inline-block rounded px-2 py-0.5 text-xs font-semibold'
+const BADGE_BLUE = 'bg-blue-100 text-blue-800'
+const BADGE_GRAY = 'bg-gray-100 text-gray-800'
+
+// Phones and tablets: one card per lead.
+const StoreWiseCards = ({ currentPage, tableData }) => (
+  <div className='m-2 grid grid-cols-1 gap-3 md:m-5 md:grid-cols-2 lg:hidden'>
+    {tableData?.map((data, index) => (
+      <DataCard
+        key={index}
+        title={data?.modelId?.name || '-'}
+        subtitle={new Date(data?.updatedAt).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        })}
+        amount={data?.finalPrice ?? data?.price}
+        badges={
+          <>
+            {data?.categoryInfo?.categoryName && (
+              <span className={`${BADGE} ${BADGE_BLUE}`}>
+                {data.categoryInfo.categoryName}
+              </span>
+            )}
+            {data?.grade && (
+              <span className={`${BADGE} ${BADGE_GRAY}`}>
+                Grade {data.grade}
+              </span>
+            )}
+          </>
+        }
+      >
+        <CardField label='Sr. No.'>{index + currentPage * 10 + 1}</CardField>
+        <CardField label='Technician'>{data?.userId?.firstName}</CardField>
+        <CardField label='IMEI No.' wide>
+          <SecureField value={data.documentId?.IMEI} type='imei' />
+        </CardField>
+        <CardField label='Location'>{data?.store?.storeName}</CardField>
+        <CardField label='Company'>{data?.companyInfo?.name || 'N/A'}</CardField>
+        <CardField label='Price'>{data?.actualPrice}</CardField>
+        <CardField label='Negotiation Amt'>{data?.negotiatedAmount ?? 0}</CardField>
+        <CardField label='Coupon Amt'>{data?.couponDiscount ?? 0}</CardField>
+        <CardField label='Bonus Amt'>
+          {data?.slabApplied ? data?.slabBonusAmount : 0}
+        </CardField>
+        <CardField label='Unique ID'>{data?.uniqueCode}</CardField>
+        <CardField label='Grest Received'>
+          {data?.grestReceived === 'yes' ? 'Yes' : 'No'}
+        </CardField>
+        <CardField label='Receiving Date'>
+          {!!data.grestRecDate
+            ? new Date(data?.grestRecDate).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+              })
+            : 'NA'}
+        </CardField>
+        <CardField label='Store Payment Status'>NA</CardField>
+        <CardField label='Payment Date'>NA</CardField>
+        <CardField label='Store Payment UTR' wide>NA</CardField>
+      </DataCard>
+    ))}
+    {tableData?.length === 0 && (
+      <p className='col-span-full rounded-md border border-gray-300 p-8 text-center text-gray-500'>
+        No Leads Found
+      </p>
+    )}
+  </div>
+)
+
+StoreWiseCards.propTypes = {
+  currentPage: PropTypes.number,
+  tableData: PropTypes.array,
+}
 
 const StoreWiseTable = ({ currentPage, tableData }) => {
   const currentDomain = window.location.origin
@@ -10,7 +88,10 @@ const StoreWiseTable = ({ currentPage, tableData }) => {
 
   return (
     <div>
-      <div className='m-2 overflow-x-scroll  md:m-5 '>
+      <StoreWiseCards currentPage={currentPage} tableData={tableData} />
+
+      {/* Laptops and desktops: table */}
+      <div className='m-2 hidden overflow-x-auto md:m-5 lg:block'>
         <table className='w-[220vh]  border border-primary'>
           <thead className='bg-primary text-white'>
             <tr className=''>

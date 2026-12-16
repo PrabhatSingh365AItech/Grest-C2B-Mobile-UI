@@ -68,7 +68,7 @@ const DPFilter = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredStores, setFilteredStores] = useState(storeData);
   const LoggedInUser = JSON.parse(sessionStorage.getItem("profile"));
-  const showRegionStoreFilters = ["Super Admin", "Company Admin"].includes(
+  const showRegionStoreFilters = ["Super Admin", "Sub Admin", "Company Admin"].includes(
     LoggedInUser?.role,
   );
   const dispatch = useDispatch();
@@ -174,11 +174,11 @@ const DPFilter = ({
   };
   return (
     <div className="px-2 flex flex-col gap-2">
-      <div className="flex gap-2 items-center outline-none">
-        <div className={`${styles.search_bar_wrap}`}>
+      <div className="flex flex-wrap gap-2 items-center outline-none">
+        <div className={`${styles.search_bar_wrap} w-full sm:w-[60%]`} style={{ minWidth: 0 }}>
           <input
             onChange={(e) => setSearchValue(e.target.value)}
-            className="text-sm"
+            className="text-sm min-w-0"
             type="text"
             placeholder="Search Device Name (e.g. iPhone, Redmi, Samsung)"
             value={searchValue}
@@ -244,9 +244,9 @@ const DPFilterSub = ({
   pendingTableData,
 }) => {
   return (
-    <div className="flex gap-2 items-center outline-none">
-      <div className="relative">
-        <div className={`${styles.filter_button}`} onClick={handleFilterClick}>
+    <div className="flex flex-wrap gap-2 items-center outline-none">
+      <div className="relative w-full sm:w-auto">
+        <div className={`${styles.filter_button} w-full sm:w-[175px]`} onClick={handleFilterClick}>
           <p className="truncate">
             {statusValue === "" ? "Select Status" : statusValue}
           </p>
@@ -256,7 +256,7 @@ const DPFilterSub = ({
           />
         </div>
         {showFilterDropdown && (
-          <div className={`${styles.filter_drop}`}>
+          <div className={`${styles.filter_drop} w-full sm:w-[175px]`}>
             <div
               onClick={() => {
                 setStatusValue(PickupAvail);
@@ -330,10 +330,10 @@ const SuperAdminFilters = ({
   setSearchTerm,
 }) => {
   return (
-    <div className="flex gap-2 w-100 items-center outline-none">
-      <div className="relative w-[45%]">
+    <div className="flex flex-col gap-2 w-full items-stretch outline-none sm:flex-row sm:items-center">
+      <div className="relative w-full sm:w-[45%]">
         <div
-          className={`w-[100%] ${styles.filter_button}`}
+          className={`w-full ${styles.filter_button}`}
           onClick={() => setRegionDrop(!regionDrop)}
         >
           {/* Label shows "All" if region is empty */}
@@ -341,7 +341,7 @@ const SuperAdminFilters = ({
           <FaAngleDown size={17} className={`${regionDrop && RotateCss}`} />
         </div>
         {regionDrop && (
-          <div className={`w-[100%] ${styles.filter_drop}`}>
+          <div className={`w-full ${styles.filter_drop}`}>
             {/* Added All option at the top */}
             <div
               onClick={() => handleRegionChange("")}
@@ -361,7 +361,7 @@ const SuperAdminFilters = ({
           </div>
         )}
       </div>
-      <div className="relative w-[70%]">
+      <div className="relative w-full sm:w-[70%]">
         <div
           className={`${styles.filter_button} w-full`}
           onClick={() => setStoreDrop(!storeDrop)}

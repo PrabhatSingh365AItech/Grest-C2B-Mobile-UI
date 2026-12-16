@@ -22,6 +22,7 @@ import {
   resetAdminAnswer,
 } from "../../store/slices/newAdminGrade";
 import DeleteConfirmationModal from "../../components/DeleteConfirmationModal";
+import DataCard, { CardField } from "../../components/DataCard/DataCard";
 
 // --- Helper Functions (Moved outside to reduce component size) ---
 
@@ -290,45 +291,43 @@ const AdminModelFilters = ({
   onDownload,
 }) => {
   return (
-    <div className="m-2 flex flex-col gap-2 items-center w-[100%]">
-      <div className="flex gap-2 items-center justify-center outline-none mt-5 w-[100%]">
-        <div className="m-2 flex gap-2 items-center">
-          <div className="flex gap-2">
-            <p className="font-medium">Select Category</p>
-            <select
-              className="bg-primary text-white rounded-lg outline-none px-2 py-1"
-              onChange={(e) => setCategory(e.target.value)}
-              value={category}
+    <div className="mt-5 flex w-full flex-wrap items-center justify-start gap-2 px-2 outline-none md:px-5">
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        <p className="shrink-0 font-medium">Select Category</p>
+        <select
+          className="w-full rounded-lg bg-primary px-2 py-1 text-white outline-none sm:w-auto"
+          onChange={(e) => setCategory(e.target.value)}
+          value={category}
+        >
+          {categories.map((cat) => (
+            <option
+              className="bg-white font-medium text-primary"
+              key={cat?._id}
+              value={cat?.categoryCode}
             >
-              {categories.map((cat) => (
-                <option
-                  className="bg-white text-primary font-medium"
-                  key={cat?._id}
-                  value={cat?.categoryCode}
-                >
-                  {cat?.categoryName}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className={`${styles.search_bar_wrap}`}>
+              {cat?.categoryName}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="w-full sm:w-[250px]">
+        <div className={styles.search_bar_wrap} style={{ width: "100%", marginLeft: 0 }}>
           <input
             onChange={(e) => setSearchValue(e.target.value)}
-            className="text-sm"
+            className="min-w-0 text-sm"
             type="text"
             placeholder="Search Model"
             value={searchValue}
           />
           <IoMdSearch onClick={() => getDataBySearch()} />
         </div>
-        <div className={styles.icons_box}>
-          <IoRefresh onClick={handleSearchClear} className="" size={25} />
-        </div>
-        <button className={`${styles.bulkdown_button}`} onClick={onDownload}>
-          <FaDownload /> Bulk Download
-        </button>
       </div>
+      <div className={styles.icons_box}>
+        <IoRefresh onClick={handleSearchClear} className="" size={25} />
+      </div>
+      <button className={`${styles.bulkdown_button}`} onClick={onDownload}>
+        <FaDownload /> Bulk Download
+      </button>
     </div>
   );
 };
@@ -457,44 +456,29 @@ const AdminModelsTable = ({
     navigate("/adminhome");
   }
   return (
-    <div className="m-2 overflow-x-auto md:m-5">
-      <table className="w-full border border-primary">
-        <thead className={grestTheme1}>
-          <tr>
-            <th className="p-2 text-sm md:p-3 md:text-base">Action</th>
-            <th className="p-2 text-sm md:p-3 md:text-base">Brand</th>
-            <th className="p-2 text-sm md:p-3 md:text-base">Model Name</th>
-            <th className="p-2 text-sm md:p-3 md:text-base">RAM</th>
-            <th className="p-2 text-sm md:p-3 md:text-base">Storage</th>
-            <th className="p-2 text-sm md:p-3 md:text-base">Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data?.map((val, index) => (
-            <tr
-              key={index}
-              className={`${getEvenRowClass(
-                index,
-                selectmodel,
-                selectstorage,
-                selectram,
-                val
-              )} ${getRowClass(selectmodel, selectstorage, selectram, val)}`}
-            >
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                <div className="flex flex-col gap-1">
+    <div className="m-2 md:m-5">
+      {/* Phones and tablets: cards */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
+        {data?.map((val, index) => {
+          const isSelected =
+            selectmodel === val.modelId &&
+            selectstorage === val?.storage &&
+            selectram === val?.RAM;
+          return (
+            <DataCard
+              key={`${val.modelId}-${val.storage}-${val?.RAM}-${index}`}
+              title={val?.modelName}
+              subtitle={val?.brandName}
+              amount={val?.price !== undefined && val?.price !== null ? `₹${val?.price}` : null}
+              actions={
+                <div className="flex flex-wrap gap-2 [&>button]:min-h-[36px] [&>button]:flex-1">
                   <button
                     className={`${styles.view_btn}`}
                     onClick={() => {
-                      selectHandler(
-                        val.modelId,
-                        val.storage,
-                        val?.RAM,
-                        val.modelName
-                      );
+                      selectHandler(val.modelId, val.storage, val?.RAM, val.modelName);
                     }}
                   >
-                    Select
+                    {isSelected ? "Selected" : "Select"}
                   </button>
                   <button
                     className={`${styles.acpt_btn}`}
@@ -503,30 +487,90 @@ const AdminModelsTable = ({
                     Delete
                   </button>
                 </div>
-              </td>
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                {val?.brandName}
-              </td>
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                {val?.modelName}
-              </td>
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                {val?.RAM ? val?.RAM : "-"}
-              </td>
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                {val?.RAM ? val?.storage : "-"}
-              </td>
-              <td className="p-2 text-sm text-center md:p-3 md:text-base">
-                {val?.price}
-              </td>
+              }
+            >
+              <CardField label="Brand">{val?.brandName}</CardField>
+              <CardField label="Model">{val?.modelName}</CardField>
+              <CardField label="RAM">{val?.RAM ? val?.RAM : "-"}</CardField>
+              <CardField label="Storage">{val?.RAM ? val?.storage : "-"}</CardField>
+              <CardField label="Price">{val?.price}</CardField>
+            </DataCard>
+          );
+        })}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full border border-primary">
+          <thead className={grestTheme1}>
+            <tr>
+              <th className="p-2 text-sm md:p-3 md:text-base">Action</th>
+              <th className="p-2 text-sm md:p-3 md:text-base">Brand</th>
+              <th className="p-2 text-sm md:p-3 md:text-base">Model Name</th>
+              <th className="p-2 text-sm md:p-3 md:text-base">RAM</th>
+              <th className="p-2 text-sm md:p-3 md:text-base">Storage</th>
+              <th className="p-2 text-sm md:p-3 md:text-base">Price</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex justify-center mb-2">
+          </thead>
+          <tbody>
+            {data?.map((val, index) => (
+              <tr
+                key={index}
+                className={`${getEvenRowClass(
+                  index,
+                  selectmodel,
+                  selectstorage,
+                  selectram,
+                  val
+                )} ${getRowClass(selectmodel, selectstorage, selectram, val)}`}
+              >
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  <div className="flex flex-col gap-1">
+                    <button
+                      className={`${styles.view_btn}`}
+                      onClick={() => {
+                        selectHandler(
+                          val.modelId,
+                          val.storage,
+                          val?.RAM,
+                          val.modelName
+                        );
+                      }}
+                    >
+                      Select
+                    </button>
+                    <button
+                      className={`${styles.acpt_btn}`}
+                      onClick={() => openDeleteModal(val)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  {val?.brandName}
+                </td>
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  {val?.modelName}
+                </td>
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  {val?.RAM ? val?.RAM : "-"}
+                </td>
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  {val?.RAM ? val?.storage : "-"}
+                </td>
+                <td className="p-2 text-sm text-center md:p-3 md:text-base">
+                  {val?.price}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mb-2 flex justify-center">
         <button
           onClick={handleNext}
-          className="text-center  mx-2 px-4 py-2 rounded-lg bg-primary text-white cursor-pointer mt-3"
+          className="mx-2 mt-3 cursor-pointer rounded-lg bg-primary px-4 py-2 text-center text-white"
         >
           Next
         </button>

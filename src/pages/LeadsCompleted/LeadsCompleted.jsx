@@ -396,29 +396,39 @@ const SubLeadsCompleted = ({
         fromDateDup={fromDateDup}
         toDateDup={toDateDup}
       />
-      <div className='flex gap-2 items-center justify-center outline-none mt-5 w-[100%]'>
-        <div className={`${styles.search_bar_wrap}`}>
-          <input
-            onChange={(e) => setSearch(e.target.value)}
-            className='text-sm'
-            type='text'
-            placeholder='Search Model Name/Unique Id/Imei/UserName'
-            value={search}
-          />
-          <IoMdSearch size={25} onClick={() => getSalesData()} />
+      <div className='flex flex-wrap gap-2 items-center justify-center outline-none mt-5 w-full px-2 md:px-5'>
+        <div className='w-full sm:w-[350px]'>
+          <div
+            className={`${styles.search_bar_wrap}`}
+            style={{ width: '100%', marginLeft: 0 }}
+          >
+            <input
+              onChange={(e) => setSearch(e.target.value)}
+              className='min-w-0 text-sm'
+              type='text'
+              placeholder='Search Model Name/Unique Id/Imei/UserName'
+              value={search}
+            />
+            <IoMdSearch size={25} onClick={() => getSalesData()} />
+          </div>
         </div>
-        <div className={styles.icons_box}>
+        <div className={`${styles.icons_box} shrink-0`}>
           <IoRefresh onClick={() => handleSearchClear()} size={25} />
         </div>
-        <div className={`${styles.search_bar_wrap}`}>
-          <input
-            onChange={(e) => setSearch1(e.target.value)}
-            className='text-sm'
-            type='text'
-            placeholder='Search Customer Name/Mobile No./Email'
-            value={search1}
-          />
-          <IoMdSearch size={25} onClick={() => getSalesData()} />
+        <div className='w-full sm:w-[350px]'>
+          <div
+            className={`${styles.search_bar_wrap}`}
+            style={{ width: '100%', marginLeft: 0 }}
+          >
+            <input
+              onChange={(e) => setSearch1(e.target.value)}
+              className='min-w-0 text-sm'
+              type='text'
+              placeholder='Search Customer Name/Mobile No./Email'
+              value={search1}
+            />
+            <IoMdSearch size={25} onClick={() => getSalesData()} />
+          </div>
         </div>
       </div>
       <LeadsCompletedTable data={tableData} />
@@ -490,10 +500,10 @@ const SubLeadsCompletedBtns = ({
   }
 
   return (
-    <div className='flex gap-2 items-center justify-center outline-none mt-5 w-[100%]'>
-      <div className='flex gap-4'>
+    <div className='flex flex-wrap gap-2 items-center justify-center outline-none mt-5 w-full px-2 md:px-5'>
+      <div className='flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:gap-4'>
         <button
-          className={`${styles.bulkdown_button}`}
+          className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
           onClick={handleDownload}
           disabled={downloading}
         >
@@ -508,35 +518,33 @@ const SubLeadsCompletedBtns = ({
             </>
           )}
         </button>
-        <div className='mt-2 ml-4'>
-          <button
-            className={`${styles.bulkdown_button}`}
-            onClick={() => handleBulkDownloadReceipts(fromDate, toDate, tableData)}
-          >
-            <FaDownload /> Download Receipts
-          </button>
-        </div>
+        <button
+          className={`${styles.bulkdown_button} w-full justify-center sm:w-auto`}
+          onClick={() => handleBulkDownloadReceipts(fromDate, toDate, tableData)}
+        >
+          <FaDownload /> Download Receipts
+        </button>
       </div>
-      <div className='[bg-[#F5F4F9]'>
+      <div className='w-full sm:w-auto'>
         <DatePicker
           selected={fromDate}
           onChange={handleFromDateChange}
           dateFormat='yyyy-MM-dd'
-          className={` mt-1 py-[6px] border px-[15px]  rounded-md`}
+          className='mt-1 w-full rounded-md border px-[15px] py-[6px] sm:w-auto'
           placeholderText='Select from date'
         />
       </div>
-      <div>
+      <div className='w-full sm:w-auto'>
         <DatePicker
           selected={toDate}
           dateFormat='yyyy-MM-dd'
           onChange={handleToDateChange}
-          className='mt-1 py-[6px] px-[15px]  border rounded-md'
+          className='mt-1 w-full rounded-md border px-[15px] py-[6px] sm:w-auto'
           placeholderText='Select to date'
         />
       </div>
       {storeData && storeData.length > 0 && (
-        <div className='w-[250px] relative'>
+        <div className='w-full sm:w-[250px] relative'>
           <div
             className={`${styless.filter_button}`}
             onClick={() => setStoreDrop(!storeDrop)}
@@ -589,7 +597,7 @@ const SubLeadsCompletedBtns = ({
           )}
         </div>
       )}
-      <div className='w-[250px] h-[35px] relative'>
+      <div className='w-full sm:w-[250px] h-[35px] relative'>
         <select
           name=''
           id=''

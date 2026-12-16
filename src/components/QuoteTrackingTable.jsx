@@ -1,6 +1,53 @@
 import React from 'react'
 import { FaEye } from 'react-icons/fa'
 import NoDataMessage from './NoDataMessage'
+import DataCard, { CardField } from './DataCard/DataCard'
+
+const BADGE = 'inline-block rounded px-2 py-0.5 text-xs font-semibold'
+
+const QuoteTrackingCard = ({ row, index, currentPage, onViewActivity }) => {
+  const serial = (currentPage - 1) * 10 + index + 1
+  return (
+    <DataCard
+      title={row.email}
+      subtitle={row.role}
+      amount={`₹${row.sumOfAllQuotes.toLocaleString('en-IN')}`}
+      badges={
+        <>
+          <span className={`${BADGE} bg-purple-100 text-purple-800`}>
+            {row.totalQuotes} quotes
+          </span>
+          <span className={`${BADGE} bg-sky-100 text-sky-800`}>
+            {row.totalQuickQuotes} quick quotes
+          </span>
+        </>
+      }
+      actions={
+        <button
+          type='button'
+          onClick={() => onViewActivity(row)}
+          className='flex w-full items-center justify-center gap-2 rounded-md border border-primary px-3 py-2 text-sm font-medium text-primary'
+        >
+          <FaEye />
+          <span>View Log</span>
+        </button>
+      }
+    >
+      <CardField label='S.No.'>{serial}</CardField>
+      <CardField label='Store Name'>{row.storeName || '-'}</CardField>
+      <CardField label='Last Activity' wide>
+        {new Date(row.lastActivityDate).toLocaleString('en-IN')}
+      </CardField>
+      <CardField label='Device Name'>{row.deviceNameAndCategory || 'N/A'}</CardField>
+      <CardField label='Brand'>{row.brand || 'N/A'}</CardField>
+      <CardField label='Device Details' wide>
+        {`RAM: ${row.deviceDetails?.ram || 'N/A'}, ROM: ${
+          row.deviceDetails?.rom || 'N/A'
+        }`}
+      </CardField>
+    </DataCard>
+  )
+}
 
 const QuoteTrackingTable = ({
   data,
@@ -16,7 +63,21 @@ const QuoteTrackingTable = ({
   const limit = 10
   return (
     <div className='m-2 md:m-5'>
-      <div className='overflow-x-auto border border-gray-300 rounded-md'>
+      {/* Phones and tablets: cards */}
+      <div className='grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden'>
+        {data.map((row, index) => (
+          <QuoteTrackingCard
+            key={row.userId + index}
+            row={row}
+            index={index}
+            currentPage={currentPage}
+            onViewActivity={onViewActivity}
+          />
+        ))}
+      </div>
+
+      {/* Laptops and desktops: table */}
+      <div className='hidden overflow-x-auto rounded-md border border-gray-300 lg:block'>
         <table className='w-full'>
           <thead className='bg-primary text-white'>
             <tr className='align-top'>
@@ -115,7 +176,7 @@ const QuoteTrackingTable = ({
         </table>
       </div>
 
-      <div className='flex justify-center items-center mt-4'>
+      <div className='flex flex-wrap justify-center items-center mt-4'>
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
@@ -127,7 +188,7 @@ const QuoteTrackingTable = ({
         >
           Previous
         </button>
-        <span className='mx-4'>
+        <span className='mx-4 text-center'>
           Page {currentPage} of {totalPages} (Total: {totalRecords})
         </span>
         <button
