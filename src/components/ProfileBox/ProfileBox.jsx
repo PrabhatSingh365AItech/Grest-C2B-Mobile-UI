@@ -93,7 +93,7 @@ const ProfileBox = () => {
   return (
     // Phones: tighter spacing, smaller menu icon area and a shortened name so
     // everything fits on one line; full size from tablets up.
-    <div className="select-none flex min-w-0 ml-2 sm:ml-4 z-40 gap-1.5 sm:gap-2 flex-row-reverse items-center">
+    <div className="select-none flex min-w-0 ml-1 min-[360px]:ml-2 sm:ml-4 z-40 gap-1 min-[360px]:gap-1.5 sm:gap-2 flex-row-reverse items-center">
       <GiHamburgerMenu size={24} className="w-9 shrink-0 cursor-pointer sm:w-[60px]" onClick={profileHandler}/>
       <p className="min-w-0 max-w-[80px] truncate text-sm min-[400px]:max-w-[120px] sm:max-w-[200px] sm:text-base md:max-w-none md:text-xl" title={userName}>{userName}</p>
       <img

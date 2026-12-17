@@ -9,7 +9,7 @@ const finalPrice = (val) =>
   Number(val?.lead?.negotiatedAmount || 0) +
   Number(val?.lead?.couponDiscount || 0);
 
-const UserTable = ({ data }) => {
+const UserTable = ({ data, showReason = false }) => {
   const [showModal, setShowModal] = useState(false);
   const [showImageModal, setShowImageModal] = useState(false);
   const [QNAData, setQNAData] = useState([]);
@@ -108,6 +108,9 @@ const UserTable = ({ data }) => {
             <th className="p-2 text-sm md:p-3 md:text-base">
               Customer email id
             </th>
+            {showReason && (
+              <th className="p-2 text-sm md:p-3 md:text-base">Reason</th>
+            )}
 
             <th className="p-2 text-sm md:p-3 md:text-base">More Details</th>
           </tr>
@@ -161,6 +164,11 @@ const UserTable = ({ data }) => {
               <td className="p-2 text-sm text-center md:p-3 md:text-base">
                 <SecureField value={val?.lead?.emailId} type="email" />
               </td>
+              {showReason && (
+                <td className="p-2 text-sm text-center md:p-3 md:text-base min-w-[160px]">
+                  {val?.lead?.reason || '-'}
+                </td>
+              )}
 
               <td className="p-2 text-sm text-center md:p-3 md:text-base">
                 <p

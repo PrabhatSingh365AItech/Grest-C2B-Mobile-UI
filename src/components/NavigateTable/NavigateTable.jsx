@@ -2,7 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import styles from "./NavigateTable.module.css";
 
-const NavigateTable = () => {
+const NavigateTable = ({
+  showCancelled = true,
+  cancelledActive = false,
+  onCancelledClick,
+  onPendingClick,
+}) => {
   const [selected, setSelected] = useState("pending");
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,6 +27,7 @@ const NavigateTable = () => {
   const handleTable = (tableName) => {
     setSelected(tableName);
     if (tableName === "pending") {
+      onPendingClick?.();
       navigate("/devicepickupdashboard");
     } else if (tableName === "pickedup") {
       navigate("/pickedupdevices");
@@ -32,16 +38,36 @@ const NavigateTable = () => {
     }
   };
 
+  const handleCancelledClick = () => {
+    if (onCancelledClick) {
+      onCancelledClick();
+    } else {
+      navigate("/devicepickupdashboard?status=Cancelled");
+    }
+  };
+
   return (
     <div className={`${styles.navigation_wrap}`}>
       <button
         onClick={() => handleTable("pending")}
         className={`${
-          selected === "pending" ? styles.button_sel : styles.button_unsel
+          selected === "pending" && !cancelledActive
+            ? styles.button_sel
+            : styles.button_unsel
         }`}
       >
         Pending
       </button>
+      {showCancelled && (
+        <button
+          onClick={handleCancelledClick}
+          className={`${
+            cancelledActive ? styles.button_sel : styles.button_unsel
+          }`}
+        >
+          Cancelled
+        </button>
+      )}
       {/* "Picked Up" is hidden: payment requests are now handled on
           Customer Payouts > Store Requests. /pickedupdevices still opens by
           its link for older pickup lots. */}

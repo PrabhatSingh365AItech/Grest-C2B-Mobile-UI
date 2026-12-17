@@ -89,7 +89,15 @@ const DevicePickupDashboard = () => {
 
   // Refresh the current view (tab + filters) after a status change instead of
   // falling back to the unfiltered pending list.
-  const refreshData = () => getDataBySearch(currentPage);
+  const refreshData = () => {
+    const isFiltered =
+      statusValue || dateValue || searchValue || region || storeName;
+    if (currentPage === 0 && !isFiltered) {
+      getData(0);
+      return;
+    }
+    getDataBySearch(currentPage);
+  };
 
   useEffect(() => {
     if (firsttime.current) {

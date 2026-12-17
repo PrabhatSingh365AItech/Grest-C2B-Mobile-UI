@@ -3,7 +3,11 @@ import axios from 'axios'
 import styles from '../DevicePickupDashboard.module.css'
 
 const buttonStyles = 'bg-primary text-white'
+const disabledButtonStyles = 'opacity-50 cursor-not-allowed'
 const updateStatusError = 'Failed to update status'
+// Shows the server's reason (for example "Cancelled leads cannot be updated").
+const getStatusError = (error) =>
+  error?.response?.data?.message || updateStatusError
 const failTextColor = 'text-primary'
 
 export const CancelModal = ({
@@ -20,9 +24,20 @@ export const CancelModal = ({
   setErrorMsg2,
   setSuccessMod,
   setFailMode,
+  onSuccess,
+  onError,
 }) => {
   const [cancelReason, setCancelReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [touched, setTouched] = useState(false)
+  const isReasonInvalid = !cancelReason.trim()
+
   const handleCancelSubmit = () => {
+    setTouched(true)
+    if (isReasonInvalid || submitting) {
+      return
+    }
+    setSubmitting(true)
     setIsTableLoaded(true)
     const config = {
       method: 'post',
@@ -49,29 +64,44 @@ export const CancelModal = ({
         setErrorMsg1(`Lot No. not updated yet.`)
         setErrorMsg2(`Check it on Outstanding`)
         setSuccessMod(true)
+        onSuccess?.(`Successfully Updated status to Cancelled`)
       })
       .catch((error) => {
         setIsTableLoaded(false)
-        setErrorMsg(updateStatusError)
+        setErrorMsg(getStatusError(error))
         setFailMode(true)
+        onError?.(getStatusError(error))
       })
+      .finally(() => setSubmitting(false))
     setShowCancelModal(false)
     setCancelReason('')
   }
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
       <div className={`${styles.err_mod_box} ${failTextColor}`}>
         <h6 className={failTextColor}>Cancellation Reason</h6>
         <input
           type='text'
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
-          className='border-2 border-primary rounded-md px-4 py-2 mb-4 w-full'
+          onBlur={() => setTouched(true)}
+          className='border-2 border-primary rounded-md px-4 py-2 mb-1 w-full'
           placeholder='Enter Reason for Cancellation'
         />
-        <div className='flex flex-row gap-2'>
-          <button onClick={handleCancelSubmit} className={buttonStyles}>
-            Okay
+        {touched && isReasonInvalid && (
+          <p className='mb-3 text-sm text-left text-red-500'>
+            Cancellation reason is required
+          </p>
+        )}
+        <div className='flex flex-row gap-2 mt-2'>
+          <button
+            onClick={handleCancelSubmit}
+            disabled={isReasonInvalid || submitting}
+            className={`${buttonStyles} ${
+              isReasonInvalid || submitting ? disabledButtonStyles : ''
+            }`}
+          >
+            {submitting ? 'Updating...' : 'Okay'}
           </button>
           <button
             onClick={() => {
@@ -100,9 +130,16 @@ export const HoldModal = ({
   setErrorMsg,
   setSuccessMod,
   setFailMode,
+  onSuccess,
+  onError,
 }) => {
   const [holdReason, setHoldReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const handleHoldSubmit = () => {
+    if (submitting) {
+      return
+    }
+    setSubmitting(true)
     setIsTableLoaded(true)
     const config = {
       method: 'post',
@@ -127,17 +164,20 @@ export const HoldModal = ({
         setSelectedRows([])
         setErrorMsg(`Successfully updated status to On Hold`)
         setSuccessMod(true)
+        onSuccess?.(`Successfully updated status to On Hold`)
       })
       .catch((error) => {
         setIsTableLoaded(false)
-        setErrorMsg(updateStatusError)
+        setErrorMsg(getStatusError(error))
         setFailMode(true)
+        onError?.(getStatusError(error))
       })
+      .finally(() => setSubmitting(false))
     setShowHoldModal(false)
     setHoldReason('')
   }
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
       <div className={`${styles.err_mod_box} ${failTextColor}`}>
         <h6 className={failTextColor}>Hold Reason</h6>
         <input
@@ -148,8 +188,14 @@ export const HoldModal = ({
           placeholder='Enter Reason for Hold'
         />
         <div className='flex flex-row gap-2'>
-          <button onClick={handleHoldSubmit} className={buttonStyles}>
-            Okay
+          <button
+            onClick={handleHoldSubmit}
+            disabled={submitting}
+            className={`${buttonStyles} ${
+              submitting ? disabledButtonStyles : ''
+            }`}
+          >
+            {submitting ? 'Updating...' : 'Okay'}
           </button>
           <button
             onClick={() => {
@@ -208,14 +254,14 @@ export const QCDoneModal = ({
       })
       .catch((error) => {
         setIsTableLoaded(false)
-        setErrorMsg(updateStatusError)
+        setErrorMsg(getStatusError(error))
         setFailMode(true)
       })
     setShowQCDoneModal(false)
     setQCDoneReason('')
   }
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
       <div className={`${styles.err_mod_box} ${failTextColor}`}>
         <h6 className={failTextColor}>QC Done Reason</h6>
         <input
@@ -256,6 +302,8 @@ export const AvailableForPickupModal = ({
   setErrorMsg,
   setSuccessMod,
   setFailMode,
+  onSuccess,
+  onError,
 }) => {
   const [availableForPickupReason, setAvailableForPickupReason] = useState('')
   const handleAvailableForPickupSubmit = () => {
@@ -283,17 +331,19 @@ export const AvailableForPickupModal = ({
         setSelectedRows([])
         setErrorMsg(`Successfully updated status to Available For Pickup`)
         setSuccessMod(true)
+        onSuccess?.(`Successfully updated status to Available For Pickup`)
       })
       .catch((error) => {
         setIsTableLoaded(false)
-        setErrorMsg(updateStatusError)
+        setErrorMsg(getStatusError(error))
         setFailMode(true)
+        onError?.(getStatusError(error))
       })
     setShowAvailableForPickupModal(false)
     setAvailableForPickupReason('')
   }
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
       <div className={`${styles.err_mod_box} ${failTextColor}`}>
         <h6 className={failTextColor}>Available For Pickup Reason</h6>
         <input
@@ -313,6 +363,96 @@ export const AvailableForPickupModal = ({
           <button
             onClick={() => {
               setShowAvailableForPickupModal(false)
+              setIsTableLoaded(false)
+            }}
+            className='bg-white text-primary'
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export const ReholdModal = ({
+  setShowReholdModal,
+  setIsTableLoaded,
+  token2,
+  selectedIds,
+  getData,
+  setSelectedIds,
+  setSelectedData,
+  setSelectedRows,
+  setErrorMsg,
+  setSuccessMod,
+  setFailMode,
+  onSuccess,
+  onError,
+}) => {
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleReholdSubmit = () => {
+    if (submitting) {
+      return
+    }
+    setSubmitting(true)
+    setIsTableLoaded(true)
+    const config = {
+      method: 'post',
+      url: `${
+        import.meta.env.VITE_REACT_APP_ENDPOINT
+      }/api/pendingDevices/update`,
+      headers: {
+        Authorization: token2,
+      },
+      data: {
+        deviceIDs: selectedIds,
+        newStatus: 'Re-hold',
+      },
+    }
+    axios
+      .request(config)
+      .then(() => {
+        getData()
+        setSelectedIds([])
+        setSelectedData([])
+        setSelectedRows([])
+        setErrorMsg('Successfully moved lead back to Available For Pickup')
+        setSuccessMod(true)
+        onSuccess?.('Successfully moved lead back to Available For Pickup')
+      })
+      .catch((error) => {
+        setIsTableLoaded(false)
+        setErrorMsg(getStatusError(error))
+        setFailMode(true)
+        onError?.(getStatusError(error))
+      })
+      .finally(() => setSubmitting(false))
+    setShowReholdModal(false)
+  }
+
+  return (
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
+      <div className={`${styles.err_mod_box} ${failTextColor}`}>
+        <h6 className={failTextColor}>Re-hold Confirmation</h6>
+        <p className='text-slate-500'>
+          This will move the lead back to Available For Pickup. Do you want to
+          continue?
+        </p>
+        <div className='flex flex-row gap-2 mt-3'>
+          <button
+            onClick={handleReholdSubmit}
+            disabled={submitting}
+            className={`${buttonStyles} ${
+              submitting ? disabledButtonStyles : ''
+            }`}
+          >
+            {submitting ? 'Updating...' : 'Confirm'}
+          </button>
+          <button
+            onClick={() => {
+              setShowReholdModal(false)
               setIsTableLoaded(false)
             }}
             className='bg-white text-primary'
@@ -367,14 +507,14 @@ export const PendingInQCModal = ({
       })
       .catch((error) => {
         setIsTableLoaded(false)
-        setErrorMsg(updateStatusError)
+        setErrorMsg(getStatusError(error))
         setFailMode(true)
       })
     setShowPendingInQCModal(false)
     setPendingInQCReason('')
   }
   return (
-    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full bg-black bg-opacity-50'>
+    <div className='fixed top-0 left-0 z-50 flex items-center justify-center w-full h-full px-4 bg-black bg-opacity-50'>
       <div className={`${styles.err_mod_box} ${failTextColor}`}>
         <h6 className={failTextColor}>Pending in QC Reason</h6>
         <input

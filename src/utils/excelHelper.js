@@ -6,12 +6,17 @@ import { saveAs } from 'file-saver'
  * @param {Array} data - Array of objects to convert to Excel
  * @param {string} fileName - Name of the file (without extension)
  */
-export const generateExcelFile = (data, fileName) => {
+export const generateExcelFile = (data, fileName, headers = null) => {
   const fileType =
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8'
   const fileExtension = '.xlsx'
 
-  const ws = XLSX.utils.json_to_sheet(data)
+  const ws = headers
+    ? XLSX.utils.aoa_to_sheet([
+        headers,
+        ...data.map((row) => headers.map((header) => row[header] ?? '')),
+      ])
+    : XLSX.utils.json_to_sheet(data)
   const wb = { Sheets: { data: ws }, SheetNames: ['data'] }
   const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
   const dataFile = new Blob([excelBuffer], { type: fileType })

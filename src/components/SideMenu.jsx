@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types'
 import { useNavigate } from 'react-router-dom'
 import { IoClose } from 'react-icons/io5'
 import axiosInstance from '../utils/axiosInterceptor'
@@ -65,6 +66,7 @@ const useNavigationHandlers = (setsideMenu, sideMenu, profile) => {
     handlePayoutManagement: createNavigationHandler('/payout-management'),
     handleStorePayments: createNavigationHandler('/store-payments'),
     handlePayoutLimits: createNavigationHandler('/payout-limits'),
+    handleModelManagement: createNavigationHandler('/model-management'),
     handleLogout,
   }
 }
@@ -102,7 +104,10 @@ function SideMenu({ setsideMenu, sideMenu }) {
   )
 }
 
-export default SideMenu
+SideMenu.propTypes = {
+  setsideMenu: PropTypes.func.isRequired,
+  sideMenu: PropTypes.bool,
+}
 
 // Slide-in side menu panel; slides fully off-screen (by its own width) when
 // closed. Wide enough on tablets/laptops for every label to sit on one line.
@@ -264,6 +269,7 @@ const SuperAdminProfile = ({
   handlePayoutManagement,
   handleStorePayments,
   handlePayoutLimits,
+  handleModelManagement,
 }) => {
   const isCompanyAdmin = profile.role === USER_ROLES.COMPANY_ADMIN
   const isSuperAdmin = profile.role === USER_ROLES.SUPER_ADMIN
@@ -293,6 +299,7 @@ const SuperAdminProfile = ({
       )}
       {showsGlobalSettings && <MenuItem onClick={handleDynamicPricing}>Dynamic Pricing</MenuItem>}
       <MenuItem onClick={handlpickup}>Pickup & Cancel Device</MenuItem>
+      {isSuperAdmin && <MenuItem onClick={handleModelManagement}>Model Management</MenuItem>}
       {isSuperAdmin && <MenuItem onClick={handleLogistics}>Warehouse & Logistics</MenuItem>}
       <MenuItem onClick={handleTechnician}>Technician Report</MenuItem>
       <MenuItem onClick={adminDashboard}>Admin Dashboard</MenuItem>
@@ -300,3 +307,67 @@ const SuperAdminProfile = ({
     </MenuPanel>
   )
 }
+
+MenuPanel.propTypes = {
+  sideMenu: PropTypes.bool,
+  setsideMenu: PropTypes.func,
+  children: PropTypes.node,
+}
+
+MenuItem.propTypes = {
+  onClick: PropTypes.func.isRequired,
+  children: PropTypes.node,
+}
+
+AdminManagerMenu.propTypes = {
+  sideMenu: PropTypes.bool,
+  handleHome: PropTypes.func,
+  handleProfile: PropTypes.func,
+  handleRegister: PropTypes.func,
+  handlpickup: PropTypes.func,
+  handleStoreReport: PropTypes.func,
+  handleQuoteTracking: PropTypes.func,
+  handleTechnician: PropTypes.func,
+  adminDashboard: PropTypes.func,
+  handleLogout: PropTypes.func,
+}
+
+WarehouseMenu.propTypes = {
+  sideMenu: PropTypes.bool,
+  handleHome: PropTypes.func,
+  handleProfile: PropTypes.func,
+  handleLogistics: PropTypes.func,
+  handleLogout: PropTypes.func,
+}
+
+TechnicianMenu.propTypes = {
+  sideMenu: PropTypes.bool,
+  handleHome: PropTypes.func,
+  handleProfile: PropTypes.func,
+  handleLogout: PropTypes.func,
+}
+
+SuperAdminProfile.propTypes = {
+  sideMenu: PropTypes.bool,
+  profile: PropTypes.object,
+  handleHome: PropTypes.func,
+  handleProfile: PropTypes.func,
+  handleGrade: PropTypes.func,
+  handleRegister: PropTypes.func,
+  handleStoreListing: PropTypes.func,
+  handleStoreReport: PropTypes.func,
+  handleTable: PropTypes.func,
+  handleCompanyListing: PropTypes.func,
+  handlpickup: PropTypes.func,
+  handleLogistics: PropTypes.func,
+  handleTechnician: PropTypes.func,
+  adminDashboard: PropTypes.func,
+  handleLogout: PropTypes.func,
+  handleBulkUploadHistory: PropTypes.func,
+  handleQuoteTracking: PropTypes.func,
+  handleCouponManagement: PropTypes.func,
+  handleDynamicPricing: PropTypes.func,
+  handleModelManagement: PropTypes.func,
+}
+
+export default SideMenu

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import axios from 'axios'
 import AdminNavbar from '../../components/Admin_Navbar'
 import SideMenu from '../../components/SideMenu'
@@ -7,6 +7,9 @@ import EditCompany from '../../components/EditCompany/EditCompany'
 import { BeatLoader } from 'react-spinners'
 import toast from 'react-hot-toast'
 import { AiOutlineFile } from 'react-icons/ai'
+import { generateExcelFile } from '../../utils/excelHelper'
+import { PRICE_SHEET_HEADERS } from '../../utils/priceSheetSample'
+import { USER_ROLES } from '../../constants/roleConstants'
 import styles from './CompanyListingDetails.module.css'
 import StatusModal from './StatusModal'
 
@@ -131,6 +134,71 @@ const CompanyListingModals = ({
   const [sideMenu, setsideMenu] = useState(false)
   const [isFileUploading, setIsFileUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [isSampleDownloading, setIsSampleDownloading] = useState(false)
+  const sampleDownloadInFlightRef = useRef(false)
+  // The filled price sheet is for Super Admin only; others get the blank one.
+  const isSuperAdmin =
+    JSON.parse(sessionStorage.getItem('profile') || 'null')?.role ===
+    USER_ROLES.SUPER_ADMIN
+
+  const handleSampleDownload = async (category) => {
+    if (
+      !selectedCompanyForPricing?._id ||
+      !category ||
+      sampleDownloadInFlightRef.current
+    ) {
+      return
+    }
+
+    sampleDownloadInFlightRef.current = true
+    setIsSampleDownloading(true)
+    const toastId = toast.loading('Downloading price sheet...')
+    try {
+      const response = await axios.get(
+        `${import.meta.env.VITE_REACT_APP_ENDPOINT}/api/grades/company/${selectedCompanyForPricing._id}/price-sheet`,
+        {
+          headers: {
+            Authorization: token,
+          },
+          params: { category, _t: Date.now() },
+        },
+      )
+      const rows = Array.isArray(response.data?.data) ? response.data.data : []
+      const safeFileNamePart = (value) =>
+        String(value || '')
+          .replace(/[<>:"/\\|?*]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      const matchedCategory = categories?.find(
+        (cat) => cat?.categoryCode === category,
+      )
+      const companyLabel = safeFileNamePart(selectedCompanyForPricing?.name)
+      const categoryLabel = safeFileNamePart(
+        matchedCategory?.categoryName || category,
+      )
+      const fileName = `${companyLabel || 'Company'} - ${
+        categoryLabel || 'Category'
+      } - Price Sheet - ${new Date().toISOString().split('T')[0]}`
+
+      generateExcelFile(rows, fileName, PRICE_SHEET_HEADERS)
+
+      if (rows.length === 0) {
+        toast('No models found for this category. Blank template downloaded.', {
+          id: toastId,
+        })
+      } else {
+        toast.success('Price sheet downloaded successfully', { id: toastId })
+      }
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || 'Failed to download price sheet',
+        { id: toastId },
+      )
+    } finally {
+      sampleDownloadInFlightRef.current = false
+      setIsSampleDownloading(false)
+    }
+  }
 
   const priceSheetUploadDeps = {
     token,
@@ -262,6 +330,8 @@ const CompanyListingModals = ({
         onSubmit={(file, category) =>
           handlePriceSheetUpload(file, category, priceSheetUploadDeps)
         }
+        onDownloadSample={isSuperAdmin ? handleSampleDownload : undefined}
+        isSampleDownloading={isSampleDownloading}
         categories={categories}
         title='Company Price Sheet Upload'
         description={`Upload price sheet for ${selectedCompanyForPricing?.name}. Download the sample template to ensure your data is in the correct format.`}

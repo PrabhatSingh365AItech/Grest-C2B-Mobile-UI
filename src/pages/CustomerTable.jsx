@@ -49,12 +49,13 @@ const fetchTableData = async ({
   fromDate,
   search,
   storeId,
+  status,
 }) => {
   const userToken = sessionStorage.getItem('authToken')
   return axios.get(
     `${
       import.meta.env.VITE_REACT_APP_ENDPOINT
-    }/api/prospects/findAll/ordercreated?page=${page}&limit=${limit}&todate=${toDate}&fromdate=${fromDate}&search=${search}&store=${storeId}`,
+    }/api/prospects/findAll/ordercreated?page=${page}&limit=${limit}&todate=${toDate}&fromdate=${fromDate}&search=${search}&store=${storeId}&status=${status}`,
     { headers: { authorization: userToken } }
   )
 }
@@ -90,6 +91,8 @@ const formatDownloadData = (apiData) =>
       'Customer Name': ele?.lead?.name,
       'Phone Number': ele?.lead?.phoneNumber,
       'Email Id': ele?.lead?.emailId,
+      Status: ele?.lead?.status,
+      Reason: ele?.lead?.reason,
       'Question/Ans': questions,
     }
   })
@@ -110,7 +113,8 @@ const fetchDownloadData = async (
   search,
   selStoreId,
   totalCount,
-  setDownloading
+  setDownloading,
+  status = ''
 ) => {
   setDownloading(true)
   const userToken = sessionStorage.getItem('authToken')
@@ -121,7 +125,7 @@ const fetchDownloadData = async (
         import.meta.env.VITE_REACT_APP_ENDPOINT
       }/api/prospects/findAll/ordercreated?page=0&limit=${
         totalCount || 9999
-      }&todate=${toDateDup}&fromdate=${fromDateDup}&search=${search}&store=${selStoreId}`,
+      }&todate=${toDateDup}&fromdate=${fromDateDup}&search=${search}&store=${selStoreId}&status=${status}`,
       { headers: { authorization: userToken } }
     )
     downloadExcelCustomerTable(res.data.data.orderData.data)
@@ -348,6 +352,7 @@ const CustomerTable = () => {
         fromDate: fromDateDup,
         search,
         storeId: selStoreId,
+        status: '',
       })
 
       const r = res.data.data.orderData
@@ -426,7 +431,7 @@ const CustomerTable = () => {
         handleSearchStore={handleSearchStore}
       />
 
-      <UserTable data={tableDataDup} />
+      <UserTable data={tableDataDup} showReason={false} />
 
       {/* Pagination */}
       <Pagination

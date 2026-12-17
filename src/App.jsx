@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { useEffect } from 'react'
 import { setupGlobalInterceptors } from './utils/axiosInterceptor'
@@ -73,6 +73,7 @@ import PayoutManagement from './pages/PayoutManagement'
 import PayoutLimits from './pages/PayoutLimits'
 import StorePayments from './pages/StorePayments'
 import Notifications from './pages/Notifications'
+import ModelManagement from './pages/ModelManagement/ModelManagement'
 
 function App() {
   // Setup global axios interceptors on app mount
@@ -258,6 +259,18 @@ function App() {
                 <Route path='/editcoupon/:id' element={<CreateCoupon />}></Route>
                 <Route path='/coupondetails' element={<CouponDetails />}></Route>
                 <Route path='/delete-my-data' element={<DeleteMyData />}></Route>
+                <Route
+                  path='/model-management'
+                  element={<ModelManagement view='category' />}
+                />
+                <Route
+                  path='/model-management/:category'
+                  element={<ModelManagement view='brand' />}
+                />
+                <Route
+                  path='/model-management/:category/:brandId'
+                  element={<ModelManagement view='model' />}
+                />
               </Routes>
               <SessionTimeoutWarning />
             </Router>

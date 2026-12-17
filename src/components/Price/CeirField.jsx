@@ -16,7 +16,8 @@ const CeirField = ({
         <p className='text-base font-medium'>5.</p>
         <div className='flex items-center'>
           <p className='text-base font-medium three'>
-            Upload your CEIR image <span className='text-red-500'>*</span>
+            Upload your CEIR image{' '}
+            <span className='text-gray-400 text-sm'>(optional)</span>
           </p>
         </div>
       </div>

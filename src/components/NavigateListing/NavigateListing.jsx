@@ -11,11 +11,15 @@ const NavigateListing = () => {
     if (location.pathname === "/customertable") {
       setSelected("leadscreated");
     } else if (location.pathname === "/leadscompleted") {
-      setSelected("leadscompleted");
+      setSelected(
+        new URLSearchParams(location.search).get("status") === "Cancelled"
+          ? "leadcancelled"
+          : "leadscompleted",
+      );
     } else if (location.pathname === "/quotescreated") {
       setSelected("quotescreated");
     }
-  }, []);
+  }, [location.pathname, location.search]);
 
   const handleTable = (tableName) => {
     setSelected(tableName);
@@ -23,6 +27,8 @@ const NavigateListing = () => {
       navigate("/customertable");
     } else if (tableName === "leadscompleted") {
       navigate("/leadscompleted");
+    } else if (tableName === "leadcancelled") {
+      navigate("/leadscompleted?status=Cancelled");
     } else if (tableName === "quotescreated") {
       navigate("/quotescreated");
     }
@@ -55,6 +61,14 @@ const NavigateListing = () => {
         }`}
       >
         Quotes Created
+      </button>
+      <button
+        onClick={() => handleTable("leadcancelled")}
+        className={`${
+          selected === "leadcancelled" ? styles.button_sel : styles.button_unsel
+        }`}
+      >
+        Lead Cancelled
       </button>
     </div>
   );
