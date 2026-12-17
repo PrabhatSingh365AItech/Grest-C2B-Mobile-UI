@@ -85,13 +85,13 @@ export const getDigiLockerIssuedFiles = async (refid) => {
   return response.data?.data
 }
 
-export const downloadDigiLockerXml = async (refid, uri) => {
+export const downloadDigiLockerXml = async (refid, uri, leadId) => {
   if (KYC_TEST_MODE) {
     return { document: '<TestAadhaarXml>test</TestAadhaarXml>' }
   }
   const response = await axios.post(
     `${API_BASE_URL}${API_ENDPOINTS.DOWNLOAD_XML}`,
-    { refid, uri },
+    { refid, uri, ...(leadId ? { leadId } : {}) },
     { headers: getAuthHeaders() },
   )
   return response.data?.data

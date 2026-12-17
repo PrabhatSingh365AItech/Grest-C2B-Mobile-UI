@@ -20,6 +20,8 @@ export const usePriceUpload = (formState, aadharVerificationRequired = true) => 
     customerPhoto,  // new signature state
     ceirImage,  // new CEIR image state
     aadharNumber,
+    aadharVerificationReason,
+    isAadharVerified,
     imeinumber,
     isBillRequired,
     isLoading,
@@ -51,6 +53,7 @@ export const usePriceUpload = (formState, aadharVerificationRequired = true) => 
       customerPhoto, // add signature state to validation
       ceirImage, // add CEIR image state to validation
       isAadharRequired: aadharVerificationRequired,
+      isAadharVerified,
     }
 
     if (!validateFormData(formData)) {
@@ -122,10 +125,15 @@ export const usePriceUpload = (formState, aadharVerificationRequired = true) => 
       imeinumber,
       leadsubmitDATA,
       savedOtpData,
-      aadharNumber
+      aadharNumber,
+      aadharVerificationReason
     }
 
-    await submitFormData(submissionData, token, navigate)
+    const submitted = await submitFormData(submissionData, token, navigate)
+    if (submitted) {
+      // So the next lead's Aadhaar step starts fresh, without manual entry.
+      sessionStorage.removeItem('digilockerAttempted')
+    }
     setIsLoading(false)
   }
 
